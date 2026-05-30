@@ -2,8 +2,10 @@
 .vscode-test/**
 .claude/**
 src/**
+out/tests/**
 .gitignore
 esbuild.js
+esbuild.tests.js
 logo.ico
 package-lock.json
 vscope-shot-video.gif

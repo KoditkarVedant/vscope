@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.7
+
+No user-facing changes. Internal refactor and first round of unit tests so future picker work has a stable foundation to build on.
+
+### Internal
+
+- Pickers now follow a shared `Picker` (host) + `PickerUI` (webview) contract under `src/pickers/` and `src/webview/pickers/`, one folder per picker — files, grep, and references each own their own `host.ts` / `ui.js` pair, registered through a small index
+- `SearchEngine` slimmed: references go through the registry's `load` path instead of bespoke `beginReferencesLoading` / `loadReferences` methods; webview owns per-keystroke filtering and prefix narrowing for references
+- `npm test` runs a `node:test` suite — 37 tests covering the fzy scorer, the ripgrep JSON line parser (including UTF-8 byte-offset conversion), and the references filter's prefix-narrowing fast path
+
 ## 0.0.6
 
 ### New
