@@ -3,9 +3,16 @@ import * as vscode from 'vscode';
 import type { GrepMatch } from '../messages';
 import { logError } from '../logger';
 
-export async function getReferences(
+export type LspLocationsCommand =
+    | 'vscode.executeReferenceProvider'
+    | 'vscode.executeDefinitionProvider'
+    | 'vscode.executeImplementationProvider'
+    | 'vscode.executeTypeDefinitionProvider';
+
+export async function getLspLocations(
     uri: vscode.Uri,
     position: vscode.Position,
+    command: LspLocationsCommand,
     workspaceRoot: string,
     signal?: AbortSignal
 ): Promise<GrepMatch[]> {
@@ -14,12 +21,12 @@ export async function getReferences(
     let locations: vscode.Location[] | undefined;
     try {
         locations = await vscode.commands.executeCommand<vscode.Location[]>(
-            'vscode.executeReferenceProvider',
+            command,
             uri,
             position
         );
     } catch (err) {
-        logError('references.executeReferenceProvider', err);
+        logError(`lsp.${command}`, err);
         return [];
     }
     if (!locations || signal?.aborted) return [];
@@ -40,7 +47,7 @@ export async function getReferences(
         try {
             doc = await vscode.workspace.openTextDocument(fileUri);
         } catch (err) {
-            logError('references.openTextDocument', err);
+            logError('lsp.openTextDocument', err);
             continue;
         }
         for (const range of ranges) {
@@ -56,6 +63,15 @@ export async function getReferences(
     }
 
     return out;
+}
+
+export function getReferences(
+    uri: vscode.Uri,
+    position: vscode.Position,
+    workspaceRoot: string,
+    signal?: AbortSignal
+): Promise<GrepMatch[]> {
+    return getLspLocations(uri, position, 'vscode.executeReferenceProvider', workspaceRoot, signal);
 }
 
 function toRelative(absPath: string, workspaceRoot: string): string {
