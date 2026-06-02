@@ -29,6 +29,8 @@ export class FzfPanel {
         if (FzfPanel.currentPanel) {
             if (mode === 'references' && referenceContext) {
                 FzfPanel.currentPanel._enterReferencesMode(referenceContext);
+            } else if (mode === 'diagnostics') {
+                FzfPanel.currentPanel._enterDiagnosticsMode();
             } else {
                 FzfPanel.currentPanel.setMode(mode);
             }
@@ -55,6 +57,8 @@ export class FzfPanel {
 
         if (mode === 'references' && referenceContext) {
             instance._enterReferencesMode(referenceContext);
+        } else if (mode === 'diagnostics') {
+            instance._enterDiagnosticsMode();
         }
     }
 
@@ -97,6 +101,11 @@ export class FzfPanel {
     private async _enterReferencesMode(ctx: ReferenceContext): Promise<void> {
         this._panel.webview.postMessage({ type: 'setMode', mode: 'references' });
         await this._search.runReferences(ctx);
+    }
+
+    private async _enterDiagnosticsMode(): Promise<void> {
+        this._panel.webview.postMessage({ type: 'setMode', mode: 'diagnostics' });
+        await this._search.runDiagnostics();
     }
 
     public postToWebview(msg: object): void {

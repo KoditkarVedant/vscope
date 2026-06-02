@@ -65,7 +65,7 @@ function createRafCoalescer(drain) {
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
-/** @type {'files' | 'grep' | 'references'} */
+/** @type {'files' | 'grep' | 'references' | 'diagnostics'} */
 let mode = 'files';
 
 /** @type {string[]} */
@@ -611,12 +611,13 @@ function filterSnapshot(query) {
 function applyMode(newMode) {
     mode = newMode;
     modeBtn.textContent = mode;
-    modeBtn.style.display = mode === 'references' ? 'none' : '';
+    modeBtn.style.display = (mode === 'references' || mode === 'diagnostics') ? 'none' : '';
     searchInput.value = '';
     searchInput.placeholder =
-        mode === 'grep'       ? 'Search content...'
-      : mode === 'references' ? 'Filter references...'
-      :                         'Search files...';
+        mode === 'grep'        ? 'Search content...'
+      : mode === 'references'  ? 'Filter references...'
+      : mode === 'diagnostics' ? 'Filter diagnostics...'
+      :                          'Search files...';
     results = [];
     grepMatches = [];
     snapshotAll = [];
@@ -655,6 +656,11 @@ function updateCounter() {
         counter.textContent = currentTotal
             ? (shown === currentTotal ? `${currentTotal} references` : `${shown} / ${currentTotal}`)
             : '';
+    } else if (mode === 'diagnostics') {
+        const shown = grepMatches.length;
+        counter.textContent = currentTotal
+            ? (shown === currentTotal ? `${currentTotal} diagnostics` : `${shown} / ${currentTotal}`)
+            : 'no diagnostics';
     } else if (mode === 'grep') {
         counter.textContent = currentTotal ? `${currentTotal} matches` : '';
     } else if (!currentFiltered) {
@@ -670,7 +676,7 @@ function updateCounter() {
 // ── Navigation ────────────────────────────────────────────────────────────────
 
 function isRowMode(m) {
-    return m === 'grep' || m === 'references';
+    return m === 'grep' || m === 'references' || m === 'diagnostics';
 }
 
 function listLength() {

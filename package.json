@@ -60,6 +60,10 @@
       {
         "command": "vscope.lspTypeDefinitions",
         "title": "VScope: Find LSP Type Definitions"
+      },
+      {
+        "command": "vscope.diagnostics",
+        "title": "VScope: Diagnostics"
       }
     ],
     "keybindings": [
@@ -86,6 +90,10 @@
       {
         "command": "vscope.lspTypeDefinitions",
         "key": "alt+; y"
+      },
+      {
+        "command": "vscope.diagnostics",
+        "key": "alt+; x"
       },
       {
         "command": "vscope.keydown",

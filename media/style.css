@@ -363,3 +363,50 @@ body.inactive .result-row.selected {
 .result-row.selected .grep-text {
   color: var(--vscode-list-activeSelectionForeground, #ffffff);
 }
+
+/* ── Diagnostics rows ─────────────────────────────────────────────────────── */
+
+.sev-badge {
+  flex-shrink: 0;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.77em;
+  font-weight: bold;
+  border-radius: 3px;
+  padding: 1px 5px;
+  min-width: 18px;
+  text-align: center;
+  line-height: 16px;
+}
+
+.sev-error {
+  background: var(--vscode-inputValidation-errorBackground, #5a1d1d);
+  color: var(--vscode-errorForeground, #f48771);
+}
+
+.sev-warn {
+  background: var(--vscode-inputValidation-warningBackground, #5a4d1d);
+  color: var(--vscode-editorWarning-foreground, #cca700);
+}
+
+.sev-info {
+  background: var(--vscode-inputValidation-infoBackground, #1d3a5a);
+  color: var(--vscode-editorInfo-foreground, #75beff);
+}
+
+.sev-hint {
+  background: var(--vscode-badge-background, #4d4d4d);
+  color: var(--vscode-badge-foreground, #cccccc);
+}
+
+.diag-msg {
+  flex: 1;
+  font-size: 0.85em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-foreground, #e0e0e0);
+}
+
+.result-row.selected .diag-msg {
+  color: var(--vscode-list-activeSelectionForeground, #ffffff);
+}

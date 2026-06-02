@@ -57,6 +57,10 @@ export function activate(context: vscode.ExtensionContext) {
                 command: 'vscode.executeImplementationProvider',
             });
         }),
+        vscode.commands.registerCommand('vscope.diagnostics', async () => {
+            const FzfPanel = await getPanel();
+            FzfPanel.createOrShow(context, 'diagnostics');
+        }),
         vscode.commands.registerCommand('vscope.lspTypeDefinitions', async () => {
             const editor = vscode.window.activeTextEditor;
             if (!editor) {

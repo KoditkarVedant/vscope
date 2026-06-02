@@ -1,5 +1,5 @@
 import { logError } from './logger';
-import type { GrepMatch, PanelMode, ToWebviewMessage } from './messages';
+import type { DiagnosticItem, GrepMatch, PanelMode, ToWebviewMessage } from './messages';
 import { createPickerRegistry, type PickerRegistry, type ReferencesContext } from './pickers';
 
 export class SearchEngine {
@@ -38,7 +38,7 @@ export class SearchEngine {
         } else if (mode === 'grep') {
             this._post({ type: 'resultsReset', queryId: ++this._queryId, mode: 'grep', query: '', filtered: false, total: 0 });
         }
-        // 'references' mode is initialized by loadReferences() — no reset here.
+        // 'references' and 'diagnostics' modes are initialized by their run*() methods — no reset here.
     }
 
     /**
@@ -71,10 +71,40 @@ export class SearchEngine {
         this._post({ type: 'resultsDone', queryId: qid });
     }
 
+    /**
+     * Load the diagnostics snapshot. Synchronous on the host side, but routed
+     * through the same reset → append → done wire protocol so the webview's
+     * snapshot-filter path handles it identically to references.
+     */
+    async runDiagnostics(): Promise<void> {
+        this._mode = 'diagnostics';
+        this._cancelActive();
+        const ctrl = new AbortController();
+        this._activeAbort = ctrl;
+        const { signal } = ctrl;
+        const qid = ++this._queryId;
+
+        this._post({ type: 'resultsReset', queryId: qid, mode: 'diagnostics', query: '', filtered: true, total: 0 });
+
+        let items: DiagnosticItem[] = [];
+        try {
+            items = await this._registry.diagnostics.load!(undefined, signal);
+        } catch (err) {
+            logError('runDiagnostics', err);
+        }
+        if (signal.aborted || qid !== this._queryId) return;
+
+        this._post({ type: 'resultsReset', queryId: qid, mode: 'diagnostics', query: '', filtered: false, total: items.length });
+        if (items.length > 0) {
+            this._post({ type: 'resultsAppend', queryId: qid, mode: 'diagnostics', items, total: items.length });
+        }
+        this._post({ type: 'resultsDone', queryId: qid });
+    }
+
     async handleQuery(value: string): Promise<void> {
-        // References mode filters in the webview against an in-memory snapshot —
+        // References / diagnostics modes filter in the webview against an in-memory snapshot —
         // matches the architecture of telescope.nvim and code-telescope. No host work.
-        if (this._mode === 'references') return;
+        if (this._mode === 'references' || this._mode === 'diagnostics') return;
 
         this._cancelActive();
         const ctrl = new AbortController();
