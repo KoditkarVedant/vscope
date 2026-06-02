@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.8
+
+### New
+
+- **Find LSP Definitions** picker (`alt+; d`, command `VScope: Find LSP Definitions`) — jump to definition with the Telescope-style picker UI; useful when the symbol has multiple definitions or you want to browse with preview before committing to the jump
+- **Find LSP Implementations** picker (`alt+; i`, command `VScope: Find LSP Implementations`) — list all implementations of an interface or abstract method
+- **Find LSP Type Definitions** picker (`alt+; y`, command `VScope: Find LSP Type Definitions`) — jump to the type of the symbol under the cursor
+
+### Internal
+
+- Generic `getLspLocations(uri, position, command, workspaceRoot)` finder backs all four LSP pickers (references, definitions, implementations, type definitions) — same row UI, same in-webview fuzzy filter, same preview pane
+
 ## 0.0.7
 
 No user-facing changes. Internal refactor and first round of unit tests so future picker work has a stable foundation to build on.
