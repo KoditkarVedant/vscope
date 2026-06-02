@@ -1,5 +1,5 @@
 import { logError } from './logger';
-import type { DiagnosticItem, GrepMatch, PanelMode, ToWebviewMessage } from './messages';
+import type { DiagnosticItem, GrepMatch, OpenEditorItem, PanelMode, ToWebviewMessage } from './messages';
 import { createPickerRegistry, type PickerRegistry, type ReferencesContext } from './pickers';
 
 export class SearchEngine {
@@ -38,7 +38,7 @@ export class SearchEngine {
         } else if (mode === 'grep') {
             this._post({ type: 'resultsReset', queryId: ++this._queryId, mode: 'grep', query: '', filtered: false, total: 0 });
         }
-        // 'references' and 'diagnostics' modes are initialized by their run*() methods — no reset here.
+        // Snapshot modes (references, diagnostics, openEditors) are initialized by their run*() methods.
     }
 
     /**
@@ -101,10 +101,39 @@ export class SearchEngine {
         this._post({ type: 'resultsDone', queryId: qid });
     }
 
+    /**
+     * Load the open-editors snapshot (tabs across all tab groups). Same wire
+     * protocol as references / diagnostics; webview owns per-keystroke filter.
+     */
+    async runOpenEditors(): Promise<void> {
+        this._mode = 'openEditors';
+        this._cancelActive();
+        const ctrl = new AbortController();
+        this._activeAbort = ctrl;
+        const { signal } = ctrl;
+        const qid = ++this._queryId;
+
+        this._post({ type: 'resultsReset', queryId: qid, mode: 'openEditors', query: '', filtered: true, total: 0 });
+
+        let items: OpenEditorItem[] = [];
+        try {
+            items = await this._registry.openEditors.load!(undefined, signal);
+        } catch (err) {
+            logError('runOpenEditors', err);
+        }
+        if (signal.aborted || qid !== this._queryId) return;
+
+        this._post({ type: 'resultsReset', queryId: qid, mode: 'openEditors', query: '', filtered: false, total: items.length });
+        if (items.length > 0) {
+            this._post({ type: 'resultsAppend', queryId: qid, mode: 'openEditors', items, total: items.length });
+        }
+        this._post({ type: 'resultsDone', queryId: qid });
+    }
+
     async handleQuery(value: string): Promise<void> {
-        // References / diagnostics modes filter in the webview against an in-memory snapshot —
-        // matches the architecture of telescope.nvim and code-telescope. No host work.
-        if (this._mode === 'references' || this._mode === 'diagnostics') return;
+        // Snapshot pickers (references, diagnostics, openEditors) filter in the webview
+        // against an in-memory snapshot — matches telescope.nvim / code-telescope. No host work.
+        if (this._mode === 'references' || this._mode === 'diagnostics' || this._mode === 'openEditors') return;
 
         this._cancelActive();
         const ctrl = new AbortController();

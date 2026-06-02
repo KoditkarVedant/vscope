@@ -65,7 +65,7 @@ function createRafCoalescer(drain) {
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
-/** @type {'files' | 'grep' | 'references' | 'diagnostics'} */
+/** @type {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors'} */
 let mode = 'files';
 
 /** @type {string[]} */
@@ -611,12 +611,13 @@ function filterSnapshot(query) {
 function applyMode(newMode) {
     mode = newMode;
     modeBtn.textContent = mode;
-    modeBtn.style.display = (mode === 'references' || mode === 'diagnostics') ? 'none' : '';
+    modeBtn.style.display = isRowMode(mode) && mode !== 'grep' ? 'none' : '';
     searchInput.value = '';
     searchInput.placeholder =
         mode === 'grep'        ? 'Search content...'
       : mode === 'references'  ? 'Filter references...'
       : mode === 'diagnostics' ? 'Filter diagnostics...'
+      : mode === 'openEditors' ? 'Filter open editors...'
       :                          'Search files...';
     results = [];
     grepMatches = [];
@@ -661,6 +662,11 @@ function updateCounter() {
         counter.textContent = currentTotal
             ? (shown === currentTotal ? `${currentTotal} diagnostics` : `${shown} / ${currentTotal}`)
             : 'no diagnostics';
+    } else if (mode === 'openEditors') {
+        const shown = grepMatches.length;
+        counter.textContent = currentTotal
+            ? (shown === currentTotal ? `${currentTotal} open` : `${shown} / ${currentTotal}`)
+            : 'no open editors';
     } else if (mode === 'grep') {
         counter.textContent = currentTotal ? `${currentTotal} matches` : '';
     } else if (!currentFiltered) {
@@ -676,7 +682,7 @@ function updateCounter() {
 // ── Navigation ────────────────────────────────────────────────────────────────
 
 function isRowMode(m) {
-    return m === 'grep' || m === 'references' || m === 'diagnostics';
+    return m === 'grep' || m === 'references' || m === 'diagnostics' || m === 'openEditors';
 }
 
 function listLength() {
@@ -697,7 +703,13 @@ function move(delta) {
 function openSelected() {
     if (isRowMode(mode)) {
         const m = grepMatches[selectedIdx];
-        if (m) vscode.postMessage({ type: 'select', file: m.file, line: m.line, col: m.col });
+        if (!m) return;
+        // Open-editor items have no line; rest carry a 1-indexed line.
+        if (m.line > 0) {
+            vscode.postMessage({ type: 'select', file: m.file, line: m.line, col: m.col });
+        } else {
+            vscode.postMessage({ type: 'select', file: m.file });
+        }
     } else {
         if (results[selectedIdx]) vscode.postMessage({ type: 'select', file: results[selectedIdx] });
     }
@@ -708,7 +720,12 @@ function schedulePreview() {
     previewDebounce = setTimeout(() => {
         if (isRowMode(mode)) {
             const m = grepMatches[selectedIdx];
-            if (m) vscode.postMessage({ type: 'preview', file: m.file, line: m.line, col: m.col, length: m.length });
+            if (!m) return;
+            if (m.line > 0) {
+                vscode.postMessage({ type: 'preview', file: m.file, line: m.line, col: m.col, length: m.length });
+            } else {
+                vscode.postMessage({ type: 'preview', file: m.file });
+            }
         } else {
             if (results[selectedIdx]) vscode.postMessage({ type: 'preview', file: results[selectedIdx] });
         }

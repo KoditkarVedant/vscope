@@ -410,3 +410,19 @@ body.inactive .result-row.selected {
 .result-row.selected .diag-msg {
   color: var(--vscode-list-activeSelectionForeground, #ffffff);
 }
+
+/* ── Open editors rows ────────────────────────────────────────────────────── */
+
+.oe-status {
+  flex-shrink: 0;
+  width: 32px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.85em;
+  color: var(--vscode-descriptionForeground, #858585);
+  text-align: left;
+  white-space: pre;
+}
+
+.result-row.selected .oe-status {
+  color: var(--vscode-list-activeSelectionForeground, #ffffff);
+}

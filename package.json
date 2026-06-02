@@ -64,6 +64,10 @@
       {
         "command": "vscope.diagnostics",
         "title": "VScope: Diagnostics"
+      },
+      {
+        "command": "vscope.openEditors",
+        "title": "VScope: Open Editors"
       }
     ],
     "keybindings": [
@@ -94,6 +98,10 @@
       {
         "command": "vscope.diagnostics",
         "key": "alt+; x"
+      },
+      {
+        "command": "vscope.openEditors",
+        "key": "alt+; b"
       },
       {
         "command": "vscope.keydown",
