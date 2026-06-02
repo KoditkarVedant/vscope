@@ -48,6 +48,10 @@
       {
         "command": "vscope.lspReferences",
         "title": "VScope: Find LSP References"
+      },
+      {
+        "command": "vscope.lspDefinitions",
+        "title": "VScope: Find LSP Definitions"
       }
     ],
     "keybindings": [
@@ -62,6 +66,10 @@
       {
         "command": "vscope.lspReferences",
         "key": "alt+; r"
+      },
+      {
+        "command": "vscope.lspDefinitions",
+        "key": "alt+; d"
       },
       {
         "command": "vscope.keydown",

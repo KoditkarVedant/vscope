@@ -28,6 +28,20 @@ export function activate(context: vscode.ExtensionContext) {
             FzfPanel.createOrShow(context, 'references', {
                 uri: editor.document.uri,
                 position: editor.selection.active,
+                command: 'vscode.executeReferenceProvider',
+            });
+        }),
+        vscode.commands.registerCommand('vscope.lspDefinitions', async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) {
+                vscode.window.showWarningMessage('VScope: Open a file and place the cursor on a symbol to jump to its definition.');
+                return;
+            }
+            const FzfPanel = await getPanel();
+            FzfPanel.createOrShow(context, 'references', {
+                uri: editor.document.uri,
+                position: editor.selection.active,
+                command: 'vscode.executeDefinitionProvider',
             });
         }),
         vscode.commands.registerCommand('vscope.keydown', async (action: string) => {
