@@ -75,22 +75,23 @@ let results = [];
 let grepMatches = [];
 
 /**
- * Full references snapshot. Populated once via resultsAppend in references mode; the
- * filter then runs entirely client-side against this array — no IPC per keystroke.
- * @type {Array<{file:string, line:number, col:number, length?:number, text:string}>}
+ * Full snapshot for snapshot-filter pickers (references, diagnostics). Populated once
+ * via resultsAppend; the picker UI's filter then runs entirely client-side against
+ * this array — no IPC per keystroke.
+ * @type {any[]}
  */
-let referencesAll = [];
+let snapshotAll = [];
 
 /**
- * Matched positions in the `${file}:${text}` haystack for each entry in grepMatches
- * during references mode, produced by the fzy scorer in the same pass as the filter.
- * Indices align with grepMatches; empty array when no query is active.
+ * Per-item matched positions in the picker's haystack, produced by the picker UI's
+ * filter alongside the scored items. Indices align with grepMatches; empty array
+ * when no query is active or the picker doesn't emit positions.
  * @type {number[][]}
  */
-let referencePositions = [];
+let snapshotPositions = [];
 
-/** Last query the references filter ran against — drives the prefix-narrowing fast path. */
-let lastReferencesQuery = '';
+/** Last query the snapshot filter ran against — drives the prefix-narrowing fast path. */
+let lastSnapshotQuery = '';
 
 let selectedIdx     = 0;
 let lastQueryId     = -1;
@@ -324,10 +325,10 @@ const appendQueue = createRafCoalescer(/** @param {AppendMsg[]} batch */ (batch)
 
     for (const msg of batch) {
         if (msg.queryId !== lastQueryId || msg.mode !== mode) continue;
-        if (msg.mode === 'grep' || msg.mode === 'references') {
+        if (isRowMode(msg.mode)) {
             for (const m of msg.items) grepMatches.push(m);
-            if (msg.mode === 'references') {
-                for (const m of msg.items) referencesAll.push(m);
+            if (pickerUIRegistry[msg.mode]?.filter) {
+                for (const m of msg.items) snapshotAll.push(m);
             }
         } else {
             for (const f of msg.items) results.push(f);
@@ -428,8 +429,8 @@ function buildRow(i) {
     row.dataset.index = String(i);
 
     const ui = pickerUIRegistry[mode];
-    const items = (mode === 'grep' || mode === 'references') ? grepMatches : results;
-    const meta  = mode === 'references' ? referencePositions : null;
+    const items = isRowMode(mode) ? grepMatches : results;
+    const meta  = ui?.filter ? snapshotPositions : null;
     ui.buildRow(row, i, { items, query: currentQuery, helpers: uiHelpers, meta });
 
     row.addEventListener('click', () => {
@@ -451,9 +452,9 @@ modeBtn.addEventListener('click', () => {
 });
 
 searchInput.addEventListener('input', () => {
-    if (mode === 'references') {
+    if (pickerUIRegistry[mode]?.filter) {
         // Filter the in-memory snapshot in the webview — zero IPC, no debounce needed.
-        filterReferencesLocally(searchInput.value);
+        filterSnapshot(searchInput.value);
         return;
     }
     clearTimeout(queryDebounce);
@@ -497,9 +498,9 @@ window.addEventListener('message', ({ data: msg }) => {
         appendQueue.clear();  // drop any in-flight appends from the previous query
         results = [];
         grepMatches = [];
-        referencesAll = [];
-        referencePositions = [];
-        lastReferencesQuery = '';
+        snapshotAll = [];
+        snapshotPositions = [];
+        lastSnapshotQuery = '';
         currentTotal = msg.total;
         selectedIdx = 0;
         resultsList.scrollTop = 0;
@@ -519,9 +520,9 @@ window.addEventListener('message', ({ data: msg }) => {
         if (msg.queryId !== lastQueryId) return;
         setLoading(false);
         appendQueue.clear();
-        if (msg.mode === 'grep' || msg.mode === 'references') {
+        if (isRowMode(msg.mode)) {
             grepMatches = /** @type {any[]} */ (msg.items);
-            referencePositions = [];
+            snapshotPositions = [];
             results = [];
             currentTotal = msg.total;
         } else {
@@ -587,16 +588,17 @@ window.addEventListener('message', ({ data: msg }) => {
 
 // ── Mode ──────────────────────────────────────────────────────────────────────
 
-function filterReferencesLocally(query) {
+function filterSnapshot(query) {
     currentQuery = query;
-    const result = pickerUIRegistry.references.filter(
+    const ui = pickerUIRegistry[mode];
+    const result = ui.filter(
         query,
-        referencesAll,
-        { query: lastReferencesQuery, items: grepMatches },
+        snapshotAll,
+        { query: lastSnapshotQuery, items: grepMatches },
     );
     grepMatches = result.items;
-    referencePositions = result.positions ?? [];
-    lastReferencesQuery = result.query;
+    snapshotPositions = result.positions ?? [];
+    lastSnapshotQuery = result.query;
     currentFiltered = !!query;
     selectedIdx = 0;
     resultsList.scrollTop = 0;
@@ -617,9 +619,9 @@ function applyMode(newMode) {
       :                         'Search files...';
     results = [];
     grepMatches = [];
-    referencesAll = [];
-    referencePositions = [];
-    lastReferencesQuery = '';
+    snapshotAll = [];
+    snapshotPositions = [];
+    lastSnapshotQuery = '';
     selectedIdx = 0;
     lastQueryId = -1;
     currentTotal = 0;
@@ -667,8 +669,12 @@ function updateCounter() {
 
 // ── Navigation ────────────────────────────────────────────────────────────────
 
+function isRowMode(m) {
+    return m === 'grep' || m === 'references';
+}
+
 function listLength() {
-    return (mode === 'grep' || mode === 'references') ? grepMatches.length : results.length;
+    return isRowMode(mode) ? grepMatches.length : results.length;
 }
 
 function move(delta) {
@@ -683,7 +689,7 @@ function move(delta) {
 }
 
 function openSelected() {
-    if (mode === 'grep' || mode === 'references') {
+    if (isRowMode(mode)) {
         const m = grepMatches[selectedIdx];
         if (m) vscode.postMessage({ type: 'select', file: m.file, line: m.line, col: m.col });
     } else {
@@ -694,7 +700,7 @@ function openSelected() {
 function schedulePreview() {
     clearTimeout(previewDebounce);
     previewDebounce = setTimeout(() => {
-        if (mode === 'grep' || mode === 'references') {
+        if (isRowMode(mode)) {
             const m = grepMatches[selectedIdx];
             if (m) vscode.postMessage({ type: 'preview', file: m.file, line: m.line, col: m.col, length: m.length });
         } else {
