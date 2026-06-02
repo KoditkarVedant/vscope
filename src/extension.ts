@@ -44,6 +44,19 @@ export function activate(context: vscode.ExtensionContext) {
                 command: 'vscode.executeDefinitionProvider',
             });
         }),
+        vscode.commands.registerCommand('vscope.lspImplementations', async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) {
+                vscode.window.showWarningMessage('VScope: Open a file and place the cursor on a symbol to find its implementations.');
+                return;
+            }
+            const FzfPanel = await getPanel();
+            FzfPanel.createOrShow(context, 'references', {
+                uri: editor.document.uri,
+                position: editor.selection.active,
+                command: 'vscode.executeImplementationProvider',
+            });
+        }),
         vscode.commands.registerCommand('vscope.keydown', async (action: string) => {
             const FzfPanel = await getPanel();
             FzfPanel.currentPanel?.postToWebview({ type: 'nav', action });
