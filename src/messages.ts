@@ -1,4 +1,4 @@
-export type PanelMode = 'files' | 'grep' | 'references';
+export type PanelMode = 'files' | 'grep' | 'references' | 'diagnostics';
 
 export interface GrepMatch {
     file: string;
@@ -6,6 +6,17 @@ export interface GrepMatch {
     col: number;     // 1-indexed character offset of match start within line
     length: number;  // character length of the matched text
     text: string;
+}
+
+export interface DiagnosticItem {
+    file: string;
+    line: number;
+    col: number;
+    length: number;
+    /** Matches vscode.DiagnosticSeverity: 0=Error, 1=Warning, 2=Information, 3=Hint. */
+    severity: 0 | 1 | 2 | 3;
+    message: string;
+    source?: string;
 }
 
 // ── Webview → Extension ───────────────────────────────────────────────────────
@@ -26,6 +37,7 @@ export type ToWebviewMessage =
     | { type: 'resultsReset';     queryId: number; mode: PanelMode; query: string; filtered: boolean; total: number }
     | { type: 'resultsAppend';    queryId: number; mode: 'files'; items: string[]; total: number }
     | { type: 'resultsAppend';    queryId: number; mode: 'grep' | 'references';  items: GrepMatch[]; total: number }
+    | { type: 'resultsAppend';    queryId: number; mode: 'diagnostics'; items: DiagnosticItem[]; total: number }
     | { type: 'resultsLoading';   queryId: number; query: string }
     | { type: 'resultsReplace';   queryId: number; mode: PanelMode; items: string[] | GrepMatch[]; total: number }
     | { type: 'resultsDone';      queryId: number }
