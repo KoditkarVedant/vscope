@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.9
+
+### New
+
+- **Diagnostics** picker (`alt+; x`, command `VScope: Diagnostics`) — workspace-wide list of errors, warnings, info, and hints with a severity badge; errors first, then by file and line; filter live with fuzzy match against `severity file:line message`
+- **Open Editors** picker (`alt+; b`, command `VScope: Open Editors`) — fuzzy-jump across the editors you currently have open across all tab groups, with dirty (●), pinned (◉), and active (▸) markers
+- **Document Symbols** picker (`alt+; s`, command `VScope: Document Symbols`) — flat hierarchical view of the active file's classes / functions / variables, indented by depth, with kind badges (cls / fn / var / prp / mod); filter matches against the symbol name + its container path
+
+### Internal
+
+- Webview state generalized from "references snapshot" to a shared "snapshot" pattern (`snapshotAll` / `snapshotPositions` / `lastSnapshotQuery`), driven by the picker UI's optional `filter` method — references, diagnostics, open editors, and document symbols all flow through the same path
+
 ## 0.0.8
 
 ### New
