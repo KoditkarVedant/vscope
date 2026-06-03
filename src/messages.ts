@@ -1,4 +1,4 @@
-export type PanelMode = 'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors' | 'documentSymbols';
+export type PanelMode = 'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors' | 'documentSymbols' | 'workspaceSymbols';
 
 export interface GrepMatch {
     file: string;
@@ -21,6 +21,18 @@ export interface DocumentSymbolItem {
     container: string;
     /** Nesting depth (0 = top-level symbol). */
     depth: number;
+}
+
+export interface WorkspaceSymbolItem {
+    file: string;
+    line: number;
+    col: number;
+    length: number;
+    name: string;
+    /** Matches vscode.SymbolKind. */
+    kind: number;
+    /** Provider-supplied container name (class, namespace, etc.) — empty when none. */
+    container: string;
 }
 
 export interface OpenEditorItem {
@@ -63,6 +75,7 @@ export type ToWebviewMessage =
     | { type: 'resultsAppend';    queryId: number; mode: 'diagnostics'; items: DiagnosticItem[]; total: number }
     | { type: 'resultsAppend';    queryId: number; mode: 'openEditors'; items: OpenEditorItem[]; total: number }
     | { type: 'resultsAppend';    queryId: number; mode: 'documentSymbols'; items: DocumentSymbolItem[]; total: number }
+    | { type: 'resultsAppend';    queryId: number; mode: 'workspaceSymbols'; items: WorkspaceSymbolItem[]; total: number }
     | { type: 'resultsLoading';   queryId: number; query: string }
     | { type: 'resultsReplace';   queryId: number; mode: PanelMode; items: string[] | GrepMatch[]; total: number }
     | { type: 'resultsDone';      queryId: number }

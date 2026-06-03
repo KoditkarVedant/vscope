@@ -5,7 +5,8 @@ import { createReferencesPicker, type ReferencesContext } from './references/hos
 import { createDiagnosticsPicker } from './diagnostics/host';
 import { createOpenEditorsPicker } from './openEditors/host';
 import { createDocumentSymbolsPicker, type DocumentSymbolsContext } from './documentSymbols/host';
-import type { DiagnosticItem, DocumentSymbolItem, GrepMatch, OpenEditorItem } from '../messages';
+import { createWorkspaceSymbolsPicker } from './workspaceSymbols/host';
+import type { DiagnosticItem, DocumentSymbolItem, GrepMatch, OpenEditorItem, WorkspaceSymbolItem } from '../messages';
 
 export type { ReferencesContext, DocumentSymbolsContext };
 
@@ -16,6 +17,7 @@ export interface PickerRegistry {
     diagnostics:     PickerSource<DiagnosticItem>;
     openEditors:     PickerSource<OpenEditorItem>;
     documentSymbols: PickerSource<DocumentSymbolItem, DocumentSymbolsContext>;
+    workspaceSymbols: PickerSource<WorkspaceSymbolItem>;
 }
 
 export function createPickerRegistry(workspaceRoot: string): PickerRegistry {
@@ -26,5 +28,6 @@ export function createPickerRegistry(workspaceRoot: string): PickerRegistry {
         diagnostics:     createDiagnosticsPicker(workspaceRoot),
         openEditors:     createOpenEditorsPicker(workspaceRoot),
         documentSymbols: createDocumentSymbolsPicker(workspaceRoot),
+        workspaceSymbols: createWorkspaceSymbolsPicker(workspaceRoot),
     };
 }
