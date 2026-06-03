@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0
+
+### New
+
+- **Workspace Symbols** picker (`alt+; w`, command `VScope: Workspace Symbols`) — live LSP query for symbols across the entire workspace; ranked by the active language server, with kind badges (cls / fn / var / prp / mod) and the symbol's container path
+
+### Notes
+
+- This is the version that closes out the "Telescope parity" picker set — files, live grep, references / definitions / implementations / type-definitions, diagnostics, open editors, document symbols, and workspace symbols are all in. Bumping to 0.1.0 reflects the milestone, not breaking changes
+
 ## 0.0.9
 
 ### New
