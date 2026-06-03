@@ -7,6 +7,7 @@ import { referencesUI } from './references/ui';
 import { diagnosticsUI } from './diagnostics/ui';
 import { openEditorsUI } from './openEditors/ui';
 import { documentSymbolsUI } from './documentSymbols/ui';
+import { workspaceSymbolsUI } from './workspaceSymbols/ui';
 
 /**
  * Per-picker helpers passed from main.js into each UI. Each UI uses only the
@@ -30,7 +31,7 @@ import { documentSymbolsUI } from './documentSymbols/ui';
  * has already shipped a full snapshot (references mode).
  *
  * @typedef {Object} PickerUI
- * @property {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors' | 'documentSymbols'} id
+ * @property {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors' | 'documentSymbols' | 'workspaceSymbols'} id
  * @property {(row: HTMLElement, i: number, ctx: PickerUIRenderCtx) => void} buildRow
  * @property {(query: string, all: any[], prev: { query: string, items: any[] }) => { items: any[], positions?: number[][], query: string }} [filter]
  */
@@ -51,4 +52,5 @@ export const pickerUIRegistry = {
     diagnostics:     diagnosticsUI,
     openEditors:     openEditorsUI,
     documentSymbols: documentSymbolsUI,
+    workspaceSymbols: workspaceSymbolsUI,
 };

@@ -478,3 +478,9 @@ body.inactive .result-row.selected {
 .result-row.selected .sym-indent {
   color: var(--vscode-list-activeSelectionForeground, #ffffff);
 }
+
+/* Workspace-symbol rows reuse .sym-* but push the file location to the right. */
+.ws-loc {
+  margin-left: auto;
+  padding-left: 8px;
+}

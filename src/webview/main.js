@@ -65,7 +65,7 @@ function createRafCoalescer(drain) {
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
-/** @type {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors' | 'documentSymbols'} */
+/** @type {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors' | 'documentSymbols' | 'workspaceSymbols'} */
 let mode = 'files';
 
 /** @type {string[]} */
@@ -460,7 +460,7 @@ searchInput.addEventListener('input', () => {
     clearTimeout(queryDebounce);
     queryDebounce = setTimeout(() => {
         vscode.postMessage({ type: 'query', value: searchInput.value });
-    }, mode === 'grep' ? CFG.QUERY_DEBOUNCE_GREP_MS : CFG.QUERY_DEBOUNCE_FILES_MS);
+    }, (mode === 'grep' || mode === 'workspaceSymbols') ? CFG.QUERY_DEBOUNCE_GREP_MS : CFG.QUERY_DEBOUNCE_FILES_MS);
 });
 
 searchInput.addEventListener('keydown', (e) => {
@@ -614,12 +614,13 @@ function applyMode(newMode) {
     modeBtn.style.display = isRowMode(mode) && mode !== 'grep' ? 'none' : '';
     searchInput.value = '';
     searchInput.placeholder =
-        mode === 'grep'            ? 'Search content...'
-      : mode === 'references'      ? 'Filter references...'
-      : mode === 'diagnostics'     ? 'Filter diagnostics...'
-      : mode === 'openEditors'     ? 'Filter open editors...'
-      : mode === 'documentSymbols' ? 'Filter document symbols...'
-      :                              'Search files...';
+        mode === 'grep'             ? 'Search content...'
+      : mode === 'references'       ? 'Filter references...'
+      : mode === 'diagnostics'      ? 'Filter diagnostics...'
+      : mode === 'openEditors'      ? 'Filter open editors...'
+      : mode === 'documentSymbols'  ? 'Filter document symbols...'
+      : mode === 'workspaceSymbols' ? 'Search workspace symbols...'
+      :                               'Search files...';
     results = [];
     grepMatches = [];
     snapshotAll = [];
@@ -673,6 +674,8 @@ function updateCounter() {
         counter.textContent = currentTotal
             ? (shown === currentTotal ? `${currentTotal} symbols` : `${shown} / ${currentTotal}`)
             : 'no symbols';
+    } else if (mode === 'workspaceSymbols') {
+        counter.textContent = currentTotal ? `${currentTotal} symbols` : (currentQuery ? 'no symbols' : '');
     } else if (mode === 'grep') {
         counter.textContent = currentTotal ? `${currentTotal} matches` : '';
     } else if (!currentFiltered) {
@@ -692,7 +695,8 @@ function isRowMode(m) {
         || m === 'references'
         || m === 'diagnostics'
         || m === 'openEditors'
-        || m === 'documentSymbols';
+        || m === 'documentSymbols'
+        || m === 'workspaceSymbols';
 }
 
 function listLength() {
