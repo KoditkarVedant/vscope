@@ -37,6 +37,8 @@ export class FzfPanel {
                 FzfPanel.currentPanel._enterOpenEditorsMode();
             } else if (mode === 'documentSymbols' && documentSymbolsContext) {
                 FzfPanel.currentPanel._enterDocumentSymbolsMode(documentSymbolsContext);
+            } else if (mode === 'workspaceSymbols') {
+                FzfPanel.currentPanel.setMode('workspaceSymbols');
             } else {
                 FzfPanel.currentPanel.setMode(mode);
             }

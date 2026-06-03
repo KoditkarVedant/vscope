@@ -65,6 +65,10 @@ export function activate(context: vscode.ExtensionContext) {
             const FzfPanel = await getPanel();
             FzfPanel.createOrShow(context, 'openEditors');
         }),
+        vscode.commands.registerCommand('vscope.workspaceSymbols', async () => {
+            const FzfPanel = await getPanel();
+            FzfPanel.createOrShow(context, 'workspaceSymbols');
+        }),
         vscode.commands.registerCommand('vscope.documentSymbols', async () => {
             const editor = vscode.window.activeTextEditor;
             if (!editor) {

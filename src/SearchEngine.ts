@@ -1,5 +1,5 @@
 import { logError } from './logger';
-import type { DiagnosticItem, DocumentSymbolItem, GrepMatch, OpenEditorItem, PanelMode, ToWebviewMessage } from './messages';
+import type { DiagnosticItem, DocumentSymbolItem, GrepMatch, OpenEditorItem, PanelMode, ToWebviewMessage, WorkspaceSymbolItem } from './messages';
 import { createPickerRegistry, type DocumentSymbolsContext, type PickerRegistry, type ReferencesContext } from './pickers';
 
 export class SearchEngine {
@@ -37,8 +37,10 @@ export class SearchEngine {
             this.startBrowse();
         } else if (mode === 'grep') {
             this._post({ type: 'resultsReset', queryId: ++this._queryId, mode: 'grep', query: '', filtered: false, total: 0 });
+        } else if (mode === 'workspaceSymbols') {
+            this._post({ type: 'resultsReset', queryId: ++this._queryId, mode: 'workspaceSymbols', query: '', filtered: false, total: 0 });
         }
-        // Snapshot modes (references, diagnostics, openEditors) are initialized by their run*() methods.
+        // Snapshot modes (references, diagnostics, openEditors, documentSymbols) are initialized by their run*() methods.
     }
 
     /**
@@ -179,6 +181,11 @@ export class SearchEngine {
             return;
         }
 
+        if (this._mode === 'workspaceSymbols') {
+            await this._runWorkspaceSymbols(value, qid, signal);
+            return;
+        }
+
         if (!value.trim()) {
             void this._streamBrowse(qid, signal);
             return;
@@ -230,6 +237,31 @@ export class SearchEngine {
         if (signal.aborted || qid !== this._queryId) return;
 
         this._post({ type: 'resultsReplace', queryId: qid, mode: 'files', items, total: items.length });
+    }
+
+    /**
+     * Workspace symbols: every keystroke fires a fresh LSP query. Unlike grep,
+     * the provider returns the entire ranked list in one shot, so we emit a
+     * single resultsAppend then resultsDone.
+     */
+    private async _runWorkspaceSymbols(value: string, qid: number, signal: AbortSignal): Promise<void> {
+        this._post({ type: 'resultsReset', queryId: qid, mode: 'workspaceSymbols', query: value, filtered: !!value, total: 0 });
+        if (!value) return;
+
+        try {
+            let total = 0;
+            for await (const items of this._registry.workspaceSymbols.query!(value, signal) as AsyncIterable<WorkspaceSymbolItem[]>) {
+                if (signal.aborted || qid !== this._queryId) return;
+                total += items.length;
+                this._post({ type: 'resultsAppend', queryId: qid, mode: 'workspaceSymbols', items, total });
+            }
+        } catch (err) {
+            logError('runWorkspaceSymbols', err);
+        } finally {
+            if (!signal.aborted && qid === this._queryId) {
+                this._post({ type: 'resultsDone', queryId: qid });
+            }
+        }
     }
 
     private async _runGrep(value: string, qid: number, signal: AbortSignal): Promise<void> {

@@ -72,6 +72,10 @@
       {
         "command": "vscope.documentSymbols",
         "title": "VScope: Document Symbols"
+      },
+      {
+        "command": "vscope.workspaceSymbols",
+        "title": "VScope: Workspace Symbols"
       }
     ],
     "keybindings": [
@@ -110,6 +114,10 @@
       {
         "command": "vscope.documentSymbols",
         "key": "alt+; s"
+      },
+      {
+        "command": "vscope.workspaceSymbols",
+        "key": "alt+; w"
       },
       {
         "command": "vscope.keydown",
