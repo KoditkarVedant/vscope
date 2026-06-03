@@ -68,6 +68,10 @@
       {
         "command": "vscope.openEditors",
         "title": "VScope: Open Editors"
+      },
+      {
+        "command": "vscope.documentSymbols",
+        "title": "VScope: Document Symbols"
       }
     ],
     "keybindings": [
@@ -102,6 +106,10 @@
       {
         "command": "vscope.openEditors",
         "key": "alt+; b"
+      },
+      {
+        "command": "vscope.documentSymbols",
+        "key": "alt+; s"
       },
       {
         "command": "vscope.keydown",

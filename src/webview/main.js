@@ -65,7 +65,7 @@ function createRafCoalescer(drain) {
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
-/** @type {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors'} */
+/** @type {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors' | 'documentSymbols'} */
 let mode = 'files';
 
 /** @type {string[]} */
@@ -614,11 +614,12 @@ function applyMode(newMode) {
     modeBtn.style.display = isRowMode(mode) && mode !== 'grep' ? 'none' : '';
     searchInput.value = '';
     searchInput.placeholder =
-        mode === 'grep'        ? 'Search content...'
-      : mode === 'references'  ? 'Filter references...'
-      : mode === 'diagnostics' ? 'Filter diagnostics...'
-      : mode === 'openEditors' ? 'Filter open editors...'
-      :                          'Search files...';
+        mode === 'grep'            ? 'Search content...'
+      : mode === 'references'      ? 'Filter references...'
+      : mode === 'diagnostics'     ? 'Filter diagnostics...'
+      : mode === 'openEditors'     ? 'Filter open editors...'
+      : mode === 'documentSymbols' ? 'Filter document symbols...'
+      :                              'Search files...';
     results = [];
     grepMatches = [];
     snapshotAll = [];
@@ -667,6 +668,11 @@ function updateCounter() {
         counter.textContent = currentTotal
             ? (shown === currentTotal ? `${currentTotal} open` : `${shown} / ${currentTotal}`)
             : 'no open editors';
+    } else if (mode === 'documentSymbols') {
+        const shown = grepMatches.length;
+        counter.textContent = currentTotal
+            ? (shown === currentTotal ? `${currentTotal} symbols` : `${shown} / ${currentTotal}`)
+            : 'no symbols';
     } else if (mode === 'grep') {
         counter.textContent = currentTotal ? `${currentTotal} matches` : '';
     } else if (!currentFiltered) {
@@ -682,7 +688,11 @@ function updateCounter() {
 // ── Navigation ────────────────────────────────────────────────────────────────
 
 function isRowMode(m) {
-    return m === 'grep' || m === 'references' || m === 'diagnostics' || m === 'openEditors';
+    return m === 'grep'
+        || m === 'references'
+        || m === 'diagnostics'
+        || m === 'openEditors'
+        || m === 'documentSymbols';
 }
 
 function listLength() {

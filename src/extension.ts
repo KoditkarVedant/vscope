@@ -65,6 +65,15 @@ export function activate(context: vscode.ExtensionContext) {
             const FzfPanel = await getPanel();
             FzfPanel.createOrShow(context, 'openEditors');
         }),
+        vscode.commands.registerCommand('vscope.documentSymbols', async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) {
+                vscode.window.showWarningMessage('VScope: Open a file to browse its symbols.');
+                return;
+            }
+            const FzfPanel = await getPanel();
+            FzfPanel.createOrShow(context, 'documentSymbols', undefined, { uri: editor.document.uri });
+        }),
         vscode.commands.registerCommand('vscope.lspTypeDefinitions', async () => {
             const editor = vscode.window.activeTextEditor;
             if (!editor) {

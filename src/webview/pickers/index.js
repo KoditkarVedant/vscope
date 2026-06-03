@@ -6,6 +6,7 @@ import { grepUI } from './grep/ui';
 import { referencesUI } from './references/ui';
 import { diagnosticsUI } from './diagnostics/ui';
 import { openEditorsUI } from './openEditors/ui';
+import { documentSymbolsUI } from './documentSymbols/ui';
 
 /**
  * Per-picker helpers passed from main.js into each UI. Each UI uses only the
@@ -29,7 +30,7 @@ import { openEditorsUI } from './openEditors/ui';
  * has already shipped a full snapshot (references mode).
  *
  * @typedef {Object} PickerUI
- * @property {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors'} id
+ * @property {'files' | 'grep' | 'references' | 'diagnostics' | 'openEditors' | 'documentSymbols'} id
  * @property {(row: HTMLElement, i: number, ctx: PickerUIRenderCtx) => void} buildRow
  * @property {(query: string, all: any[], prev: { query: string, items: any[] }) => { items: any[], positions?: number[][], query: string }} [filter]
  */
@@ -44,9 +45,10 @@ import { openEditorsUI } from './openEditors/ui';
 
 /** @type {Record<string, PickerUI>} */
 export const pickerUIRegistry = {
-    files:       filesUI,
-    grep:        grepUI,
-    references:  referencesUI,
-    diagnostics: diagnosticsUI,
-    openEditors: openEditorsUI,
+    files:           filesUI,
+    grep:            grepUI,
+    references:      referencesUI,
+    diagnostics:     diagnosticsUI,
+    openEditors:     openEditorsUI,
+    documentSymbols: documentSymbolsUI,
 };

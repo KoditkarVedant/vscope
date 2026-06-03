@@ -1,6 +1,6 @@
 import { logError } from './logger';
-import type { DiagnosticItem, GrepMatch, OpenEditorItem, PanelMode, ToWebviewMessage } from './messages';
-import { createPickerRegistry, type PickerRegistry, type ReferencesContext } from './pickers';
+import type { DiagnosticItem, DocumentSymbolItem, GrepMatch, OpenEditorItem, PanelMode, ToWebviewMessage } from './messages';
+import { createPickerRegistry, type DocumentSymbolsContext, type PickerRegistry, type ReferencesContext } from './pickers';
 
 export class SearchEngine {
     private _mode:        PanelMode;
@@ -130,10 +130,43 @@ export class SearchEngine {
         this._post({ type: 'resultsDone', queryId: qid });
     }
 
+    /**
+     * Load the document symbols snapshot for the given doc.
+     */
+    async runDocumentSymbols(ctx: DocumentSymbolsContext): Promise<void> {
+        this._mode = 'documentSymbols';
+        this._cancelActive();
+        const ctrl = new AbortController();
+        this._activeAbort = ctrl;
+        const { signal } = ctrl;
+        const qid = ++this._queryId;
+
+        this._post({ type: 'resultsReset', queryId: qid, mode: 'documentSymbols', query: '', filtered: true, total: 0 });
+
+        let items: DocumentSymbolItem[] = [];
+        try {
+            items = await this._registry.documentSymbols.load!(ctx, signal);
+        } catch (err) {
+            logError('runDocumentSymbols', err);
+        }
+        if (signal.aborted || qid !== this._queryId) return;
+
+        this._post({ type: 'resultsReset', queryId: qid, mode: 'documentSymbols', query: '', filtered: false, total: items.length });
+        if (items.length > 0) {
+            this._post({ type: 'resultsAppend', queryId: qid, mode: 'documentSymbols', items, total: items.length });
+        }
+        this._post({ type: 'resultsDone', queryId: qid });
+    }
+
     async handleQuery(value: string): Promise<void> {
-        // Snapshot pickers (references, diagnostics, openEditors) filter in the webview
-        // against an in-memory snapshot — matches telescope.nvim / code-telescope. No host work.
-        if (this._mode === 'references' || this._mode === 'diagnostics' || this._mode === 'openEditors') return;
+        // Snapshot pickers filter in the webview against an in-memory snapshot —
+        // matches telescope.nvim / code-telescope. No host work.
+        if (
+            this._mode === 'references'
+            || this._mode === 'diagnostics'
+            || this._mode === 'openEditors'
+            || this._mode === 'documentSymbols'
+        ) return;
 
         this._cancelActive();
         const ctrl = new AbortController();

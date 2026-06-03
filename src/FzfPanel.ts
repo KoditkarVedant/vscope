@@ -3,9 +3,10 @@ import * as path from 'path';
 import { SearchEngine } from './SearchEngine';
 import { PreviewProvider } from './PreviewProvider';
 import type { PanelMode } from './messages';
-import type { ReferencesContext } from './pickers';
+import type { DocumentSymbolsContext, ReferencesContext } from './pickers';
 
 export type ReferenceContext = ReferencesContext;
+export type { DocumentSymbolsContext };
 
 export class FzfPanel {
     public static currentPanel: FzfPanel | undefined;
@@ -18,7 +19,8 @@ export class FzfPanel {
     public static createOrShow(
         context: vscode.ExtensionContext,
         mode: PanelMode = 'files',
-        referenceContext?: ReferenceContext
+        referenceContext?: ReferenceContext,
+        documentSymbolsContext?: DocumentSymbolsContext,
     ) {
         const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
         if (!workspaceRoot) {
@@ -33,6 +35,8 @@ export class FzfPanel {
                 FzfPanel.currentPanel._enterDiagnosticsMode();
             } else if (mode === 'openEditors') {
                 FzfPanel.currentPanel._enterOpenEditorsMode();
+            } else if (mode === 'documentSymbols' && documentSymbolsContext) {
+                FzfPanel.currentPanel._enterDocumentSymbolsMode(documentSymbolsContext);
             } else {
                 FzfPanel.currentPanel.setMode(mode);
             }
@@ -63,6 +67,8 @@ export class FzfPanel {
             instance._enterDiagnosticsMode();
         } else if (mode === 'openEditors') {
             instance._enterOpenEditorsMode();
+        } else if (mode === 'documentSymbols' && documentSymbolsContext) {
+            instance._enterDocumentSymbolsMode(documentSymbolsContext);
         }
     }
 
@@ -115,6 +121,11 @@ export class FzfPanel {
     private async _enterOpenEditorsMode(): Promise<void> {
         this._panel.webview.postMessage({ type: 'setMode', mode: 'openEditors' });
         await this._search.runOpenEditors();
+    }
+
+    private async _enterDocumentSymbolsMode(ctx: DocumentSymbolsContext): Promise<void> {
+        this._panel.webview.postMessage({ type: 'setMode', mode: 'documentSymbols' });
+        await this._search.runDocumentSymbols(ctx);
     }
 
     public postToWebview(msg: object): void {
