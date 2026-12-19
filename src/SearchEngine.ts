@@ -1,4 +1,5 @@
 import { logError } from './logger';
+import { isMissingBinary, warnRgMissing } from './toolWarnings';
 import type { DiagnosticItem, DocumentSymbolItem, GrepMatch, OpenEditorItem, PanelMode, ToWebviewMessage, WorkspaceSymbolItem } from './messages';
 import { createPickerRegistry, type DocumentSymbolsContext, type PickerRegistry, type ReferencesContext } from './pickers';
 
@@ -277,6 +278,7 @@ export class SearchEngine {
             }
         } catch (err) {
             logError('runGrep', err);
+            if (isMissingBinary(err)) warnRgMissing();
         } finally {
             if (!signal.aborted && qid === this._queryId) {
                 const limit = this._registry.grep.limit?.();

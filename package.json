@@ -176,6 +176,11 @@
           "default": "",
           "markdownDescription": "Path to the `fzf` binary. Leave empty to use `fzf` from your `PATH`."
         },
+        "vscope.rg.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to the `ripgrep` binary. Leave empty to use the copy bundled with VS Code, falling back to `rg` on your `PATH`."
+        },
         "vscope.findFiles.showHidden": {
           "type": "boolean",
           "default": true,
