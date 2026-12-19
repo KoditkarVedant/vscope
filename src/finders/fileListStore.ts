@@ -10,7 +10,9 @@ import { readRgFilesConfig } from './rgFilesArgs';
 const _caches = new Map<string, FileListCache>();
 let _configWatcherInstalled = false;
 
-const INVALIDATE_DEBOUNCE_MS = 250;
+// Searches keep using the current list while a refresh runs, so this only bounds how
+// many background walks a noisy build (bursts of create/delete events) can trigger.
+const REFRESH_DEBOUNCE_MS = 500;
 
 export function getFileListCache(workspaceRoot: string): FileListCache {
     const existing = _caches.get(workspaceRoot);
@@ -21,7 +23,8 @@ export function getFileListCache(workspaceRoot: string): FileListCache {
         (err) => logError('fileListCache', err)
     );
 
-    // Only creates and deletes change the list; edits to existing files don't.
+    // Only creates and deletes change the list; edits to existing files don't. They trigger
+    // a background refresh: searches stay instant on the current list until it lands.
     const watcher = vscode.workspace.createFileSystemWatcher(
         new vscode.RelativePattern(workspaceRoot, '**/*'),
         false, true, false
@@ -31,7 +34,7 @@ export function getFileListCache(workspaceRoot: string): FileListCache {
     const onEvent = (uri: vscode.Uri) => {
         if (isIgnoredPath(uri.fsPath)) return;
         if (timer) clearTimeout(timer);
-        timer = setTimeout(() => { timer = null; cache.invalidate(); }, INVALIDATE_DEBOUNCE_MS);
+        timer = setTimeout(() => { timer = null; cache.refresh(); }, REFRESH_DEBOUNCE_MS);
     };
     watcher.onDidCreate(onEvent);
     watcher.onDidDelete(onEvent);
@@ -40,6 +43,7 @@ export function getFileListCache(workspaceRoot: string): FileListCache {
     if (!_configWatcherInstalled) {
         _configWatcherInstalled = true;
         vscode.workspace.onDidChangeConfiguration((e) => {
+            // Settings change what the list contains: drop it so results match right away.
             if (e.affectsConfiguration("vscope.findFiles")) {
                 for (const c of _caches.values()) c.invalidate();
             }
