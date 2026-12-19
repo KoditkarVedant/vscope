@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { getRgPath } from '../rgPath';
 import { streamLines } from './lineStreamer';
 import { readRgFilesConfig, buildRgFilesArgs } from './rgFilesArgs';
+import { isMissingBinary, warnRgMissing } from '../toolWarnings';
 
 export async function* streamFiles(
     workspaceRoot: string,
@@ -28,8 +29,9 @@ export async function* streamFiles(
             yield chunk.map(normalize);
         }
         if (yieldedAny) return;
-    } catch {
-        // fall through to vscode API
+    } catch (err) {
+        // Fall through to the (much slower) vscode API, but say why if ripgrep is missing.
+        if (isMissingBinary(err)) warnRgMissing();
     }
 
     if (signal?.aborted) return;
