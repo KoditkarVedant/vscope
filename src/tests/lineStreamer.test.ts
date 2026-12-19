@@ -28,6 +28,13 @@ describe('streamLines', () => {
         assert.deepEqual(got, lines);
     });
 
+    test('rejects with the original ENOENT error when the binary does not exist', async () => {
+        await assert.rejects(
+            collect({ cmd: 'vscope-definitely-not-a-real-binary', args: [], cwd: process.cwd() }),
+            (err: NodeJS.ErrnoException) => err.code === 'ENOENT'
+        );
+    });
+
     test('yields every line from an ordinary ASCII stream', async () => {
         const got = await collect({
             cmd: process.execPath,

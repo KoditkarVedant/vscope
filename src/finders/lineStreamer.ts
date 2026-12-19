@@ -39,6 +39,7 @@ export async function* streamLines(opts: LineStreamerOptions): AsyncGenerator<st
     let buf = '';
     let done = false;
     let errored = false;
+    let spawnError: Error | undefined;
     let resolveNext: (() => void) | null = null;
 
     const wake = () => {
@@ -84,8 +85,9 @@ export async function* streamLines(opts: LineStreamerOptions): AsyncGenerator<st
         wake();
     });
 
-    proc.on('error', () => {
+    proc.on('error', (err) => {
         errored = true;
+        spawnError = err;
         done = true;
         wake();
     });
@@ -132,7 +134,8 @@ export async function* streamLines(opts: LineStreamerOptions): AsyncGenerator<st
 
         if (current.length > 0) yield current;
         await closePromise;
-        if (errored && count === 0) throw new Error(`${cmd} failed`);
+        // Surface the real spawn error (e.g. ENOENT) so callers can tell a missing binary from other failures.
+        if (errored && count === 0) throw spawnError ?? new Error(`${cmd} failed`);
     } finally {
         signal?.removeEventListener('abort', abortHandler);
         if (!proc.killed) proc.kill();
