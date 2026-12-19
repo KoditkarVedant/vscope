@@ -50,6 +50,10 @@
         "title": "VScope: Grep Word Under Cursor"
       },
       {
+        "command": "vscope.resume",
+        "title": "VScope: Resume Last Picker"
+      },
+      {
         "command": "vscope.lspReferences",
         "title": "VScope: Find LSP References"
       },
@@ -94,6 +98,10 @@
       {
         "command": "vscope.grepWord",
         "key": "alt+; c"
+      },
+      {
+        "command": "vscope.resume",
+        "key": "alt+; ;"
       },
       {
         "command": "vscope.lspReferences",

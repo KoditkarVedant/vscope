@@ -8,15 +8,37 @@ import type { DocumentSymbolsContext, ReferencesContext } from './pickers';
 export type ReferenceContext = ReferencesContext;
 export type { DocumentSymbolsContext };
 
+/** What Resume reopens: the last picker's mode, query and the context it was opened with. */
+interface PickerSession {
+    mode:                    PanelMode;
+    query:                   string;
+    referenceContext?:       ReferenceContext;
+    documentSymbolsContext?: DocumentSymbolsContext;
+}
+
 export class FzfPanel {
     public static currentPanel: FzfPanel | undefined;
+    private static _lastSession: PickerSession | undefined;
 
     private readonly _panel: vscode.WebviewPanel;
     private readonly _search: SearchEngine;
     private readonly _preview: PreviewProvider;
     private _disposables: vscode.Disposable[] = [];
     private _ready = false;
+    private _lastQuery = '';
+    private _referenceContext: ReferenceContext | undefined;
+    private _documentSymbolsContext: DocumentSymbolsContext | undefined;
     private _pendingQuery: string | undefined;
+
+    /** Reopen the last picker with its mode and query; Find Files if there is none yet. */
+    public static resume(context: vscode.ExtensionContext): void {
+        const s = FzfPanel._lastSession;
+        if (!s) {
+            FzfPanel.createOrShow(context, 'files');
+            return;
+        }
+        FzfPanel.createOrShow(context, s.mode, s.referenceContext, s.documentSymbolsContext, s.query || undefined);
+    }
 
     public static createOrShow(
         context: vscode.ExtensionContext,
@@ -115,6 +137,7 @@ export class FzfPanel {
      * clears the input. Before the webview has loaded, hold it until the ready message.
      */
     private _setQuery(value: string): void {
+        this._lastQuery = value;
         if (this._ready) {
             this._panel.webview.postMessage({ type: 'setQuery', value });
         } else {
@@ -123,26 +146,33 @@ export class FzfPanel {
     }
 
     public setMode(mode: PanelMode): void {
+        this._lastQuery = ''; // a new mode starts with an empty input
         this._search.setMode(mode);
         this._panel.webview.postMessage({ type: 'setMode', mode });
     }
 
     private async _enterReferencesMode(ctx: ReferenceContext): Promise<void> {
+        this._referenceContext = ctx;
+        this._lastQuery = '';
         this._panel.webview.postMessage({ type: 'setMode', mode: 'references' });
         await this._search.runReferences(ctx);
     }
 
     private async _enterDiagnosticsMode(): Promise<void> {
+        this._lastQuery = '';
         this._panel.webview.postMessage({ type: 'setMode', mode: 'diagnostics' });
         await this._search.runDiagnostics();
     }
 
     private async _enterOpenEditorsMode(): Promise<void> {
+        this._lastQuery = '';
         this._panel.webview.postMessage({ type: 'setMode', mode: 'openEditors' });
         await this._search.runOpenEditors();
     }
 
     private async _enterDocumentSymbolsMode(ctx: DocumentSymbolsContext): Promise<void> {
+        this._documentSymbolsContext = ctx;
+        this._lastQuery = '';
         this._panel.webview.postMessage({ type: 'setMode', mode: 'documentSymbols' });
         await this._search.runDocumentSymbols(ctx);
     }
@@ -152,6 +182,13 @@ export class FzfPanel {
     }
 
     public dispose(): void {
+        const mode = this._search.mode;
+        FzfPanel._lastSession = {
+            mode,
+            query: this._lastQuery,
+            referenceContext:       mode === 'references' ? this._referenceContext : undefined,
+            documentSymbolsContext: mode === 'documentSymbols' ? this._documentSymbolsContext : undefined,
+        };
         setContext(false);
         this._search.cancelPending();
         this._preview.dispose();
@@ -160,9 +197,10 @@ export class FzfPanel {
         this._disposables.forEach((d) => d.dispose());
     }
 
-    private async _handleMessage(msg: { type: string; value?: string; file?: string; line?: number; col?: number; length?: number; chunkIndex?: number }) {
+    private async _handleMessage(msg: { type: string; value?: string; query?: string; file?: string; line?: number; col?: number; length?: number; chunkIndex?: number }) {
         switch (msg.type) {
             case 'query':
+                this._lastQuery = msg.value ?? '';
                 await this._search.handleQuery(msg.value ?? '');
                 break;
 
@@ -177,6 +215,7 @@ export class FzfPanel {
                 break;
 
             case 'select':
+                if (msg.query !== undefined) this._lastQuery = msg.query;
                 if (msg.file) {
                     const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
                     if (!workspaceRoot) return;
@@ -209,6 +248,7 @@ export class FzfPanel {
                 break;
 
             case 'close':
+                if (msg.query !== undefined) this._lastQuery = msg.query;
                 this._panel.dispose();
                 break;
         }
