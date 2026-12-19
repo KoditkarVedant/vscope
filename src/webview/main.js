@@ -343,6 +343,15 @@ const appendQueue = createRafCoalescer(/** @param {AppendMsg[]} batch */ (batch)
 
     if (!addedAny) return;
 
+    if (pickerUIRegistry[mode]?.filter && searchInput.value) {
+        // Snapshot rows arrived while the input already has text (typed before the LSP
+        // answered, or restored by Resume): filter the full snapshot, not the raw rows.
+        currentTotal = nextTotal;
+        lastSnapshotQuery = '';
+        filterSnapshot(searchInput.value);
+        return;
+    }
+
     if (nextTotal !== currentTotal || currentFiltered) {
         currentTotal = nextTotal;
         scheduleCounter();
