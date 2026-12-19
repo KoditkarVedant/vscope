@@ -9,7 +9,7 @@ import lightPlus from '@shikijs/themes/light-plus';
 import type { HighlighterCore, SpecialLanguage, ThemedToken, GrammarState, ThemeRegistrationRaw } from '@shikijs/core';
 import type { ToWebviewMessage } from './messages';
 import extToLang from './ext-to-lang.json';
-import { BUNDLED_LANGS, BUNDLED_LANG_SET } from './shikiLangs';
+import { registrationFor } from './shikiLangs';
 
 type BundledLanguage = string;
 
@@ -26,11 +26,26 @@ function getHighlighter(): Promise<HighlighterCore> {
     if (!_hl) {
         _hl = createHighlighterCore({
             themes: [darkPlus, lightPlus],
-            langs:  BUNDLED_LANGS,
+            langs:  [], // grammars are registered on first use — see ensureLanguage
             engine: createOnigurumaEngine(getWasm),
         }).catch((e) => { _hl = null; throw e; });
     }
     return _hl;
+}
+
+const _langLoads = new Map<string, Promise<void>>();
+
+// Register a grammar the first time a file of that language is previewed. Concurrent
+// requests for the same language share one load.
+function ensureLanguage(hl: HighlighterCore, lang: string): Promise<void> {
+    const reg = registrationFor(lang);
+    if (!reg) return Promise.resolve(); // 'plaintext' and other special languages need no grammar
+    let p = _langLoads.get(lang);
+    if (!p) {
+        p = hl.loadLanguage(...reg).catch((e) => { _langLoads.delete(lang); throw e; });
+        _langLoads.set(lang, p);
+    }
+    return p;
 }
 
 // ── Language detection ────────────────────────────────────────────────────────
@@ -53,9 +68,7 @@ function detectLanguage(filePath: string): BundledLanguage | SpecialLanguage {
     if (base === 'gradlew')                                                                  return 'shellscript';
 
     const lang = (extToLang as Record<string, string>)[ext];
-    // detectLanguage is always called after getHighlighter resolves (see _sendInitial), so
-    // _bundledLangSet is populated. If unexpectedly called earlier, fall through to plaintext.
-    return (lang && BUNDLED_LANG_SET.has(lang) ? lang as BundledLanguage : 'plaintext');
+    return (lang && registrationFor(lang) ? lang as BundledLanguage : 'plaintext');
 }
 
 // ── JSONC helpers ─────────────────────────────────────────────────────────────
@@ -314,7 +327,12 @@ export class PreviewProvider {
         const hl    = await getHighlighter();
         const theme = await this._resolveTheme();
 
-        const lang: BundledLanguage | SpecialLanguage = detectLanguage(relPath);
+        let lang: BundledLanguage | SpecialLanguage = detectLanguage(relPath);
+        try {
+            await ensureLanguage(hl, lang);
+        } catch {
+            lang = 'plaintext'; // couldn't register the grammar: show plain text rather than failing
+        }
 
         // Split file into fixed-size line chunks
         const allLines = raw.split('\n');
