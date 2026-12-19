@@ -159,3 +159,51 @@ describe('parseLine - byte offset to char index conversion', () => {
         assert.equal(r!.text.slice(r!.col - 1, r!.col - 1 + r!.length), 'ascii');
     });
 });
+
+describe('parseLine - very long lines', () => {
+    const NEEDLE = 'NEEDLE';
+
+    function longMatch(before: number, after: number) {
+        const text = 'x'.repeat(before) + NEEDLE + 'y'.repeat(after);
+        return {
+            text,
+            raw: rgMatch({ path: 'min.js', line: 1, text, submatches: [{ start: before, end: before + NEEDLE.length }] }),
+        };
+    }
+
+    test('short lines are left untouched', () => {
+        const { text, raw } = longMatch(10, 10);
+        assert.equal(parseLine(raw)!.text, text);
+    });
+
+    test('long lines are shortened but keep the match visible', () => {
+        const { raw } = longMatch(5000, 5000);
+        const m = parseLine(raw)!;
+        assert.ok(m.text.length < 500, `expected a short display line, got ${m.text.length}`);
+        assert.ok(m.text.includes(NEEDLE));
+        assert.ok(m.text.startsWith('…') && m.text.endsWith('…'));
+    });
+
+    test('col and length stay exact when the display text is trimmed', () => {
+        const { raw } = longMatch(5000, 5000);
+        const m = parseLine(raw)!;
+        assert.equal(m.col, 5001);
+        assert.equal(m.length, NEEDLE.length);
+    });
+
+    test('a match near the start only gets a trailing ellipsis', () => {
+        const { raw } = longMatch(20, 5000);
+        const m = parseLine(raw)!;
+        assert.ok(!m.text.startsWith('…'));
+        assert.ok(m.text.endsWith('…'));
+        assert.ok(m.text.includes(NEEDLE));
+    });
+
+    test('a match near the end only gets a leading ellipsis', () => {
+        const { raw } = longMatch(5000, 20);
+        const m = parseLine(raw)!;
+        assert.ok(m.text.startsWith('…'));
+        assert.ok(!m.text.endsWith('…'));
+        assert.ok(m.text.includes(NEEDLE));
+    });
+});
