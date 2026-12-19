@@ -5,6 +5,7 @@ export interface RgGrepConfig {
     respectGit:     boolean;
     exclude:        string[];
     additionalArgs: string[];
+    maxResults:     number;
 }
 
 export function readRgGrepConfig(): RgGrepConfig {
@@ -14,6 +15,7 @@ export function readRgGrepConfig(): RgGrepConfig {
         respectGit:     cfg.get<boolean>('respectGitignore', true),
         exclude:        cfg.get<string[]>('exclude', []),
         additionalArgs: cfg.get<string[]>('additionalArgs', []),
+        maxResults:     Math.max(100, cfg.get<number>('maxResults', 20000)),
     };
 }
 

@@ -219,6 +219,12 @@
           "items": { "type": "string" },
           "default": [],
           "markdownDescription": "Extra arguments passed to `ripgrep` for live grep (e.g. `[\"--type\", \"ts\"]`)."
+        },
+        "vscope.liveGrep.maxResults": {
+          "type": "number",
+          "default": 20000,
+          "minimum": 100,
+          "markdownDescription": "Stop live grep after this many matches. Very broad queries (like a single letter) can otherwise stream hundreds of thousands of results. The counter shows `N+` when the limit is hit; refine the query to narrow it."
         }
       }
     }

@@ -15,8 +15,10 @@ const CFG = Object.freeze({
     VIRT_BUFFER: 8,
     /** Debounce before sending a files-mode query to the extension (ms). */
     QUERY_DEBOUNCE_FILES_MS: 60,
-    /** Debounce before sending a grep-mode query (ms). */
-    QUERY_DEBOUNCE_GREP_MS: 150,
+    /** Debounce before sending a grep-mode query (ms). Stale ripgrep processes are killed on abort, so this can be short. */
+    QUERY_DEBOUNCE_GREP_MS: 80,
+    /** Debounce before sending a workspace-symbols query (ms). Each one is a language-server round trip. */
+    QUERY_DEBOUNCE_SYMBOLS_MS: 150,
     /** Debounce before requesting preview for the selected row (ms). */
     PREVIEW_DEBOUNCE_MS: 80,
     /** Distance (px) from preview bottom that triggers loadMorePreview. */
@@ -98,6 +100,8 @@ let lastQueryId     = -1;
 let currentQuery    = '';
 let currentTotal    = 0;
 let currentFiltered = false;
+/** True when the host stopped the query at its result limit (counter shows 'N+'). */
+let currentTruncated = false;
 
 // ── Preview chunk state ───────────────────────────────────────────────────────
 
@@ -460,7 +464,9 @@ searchInput.addEventListener('input', () => {
     clearTimeout(queryDebounce);
     queryDebounce = setTimeout(() => {
         vscode.postMessage({ type: 'query', value: searchInput.value });
-    }, (mode === 'grep' || mode === 'workspaceSymbols') ? CFG.QUERY_DEBOUNCE_GREP_MS : CFG.QUERY_DEBOUNCE_FILES_MS);
+    }, mode === 'grep' ? CFG.QUERY_DEBOUNCE_GREP_MS
+     : mode === 'workspaceSymbols' ? CFG.QUERY_DEBOUNCE_SYMBOLS_MS
+     : CFG.QUERY_DEBOUNCE_FILES_MS);
 });
 
 searchInput.addEventListener('keydown', (e) => {
@@ -494,6 +500,7 @@ window.addEventListener('message', ({ data: msg }) => {
         lastQueryId  = msg.queryId;
         currentQuery = msg.query;
         currentFiltered = msg.filtered;
+        currentTruncated = false;
 
         appendQueue.clear();  // drop any in-flight appends from the previous query
         results = [];
@@ -542,6 +549,7 @@ window.addEventListener('message', ({ data: msg }) => {
     } else if (msg.type === 'resultsDone') {
         if (msg.queryId !== lastQueryId) return;
         setLoading(false);
+        if (msg.truncated) { currentTruncated = true; updateCounter(); }
 
     } else if (msg.type === 'resultsAppend') {
         // Filter stale messages here so the queue stays small. Heavy work runs in the rAF
@@ -677,7 +685,7 @@ function updateCounter() {
     } else if (mode === 'workspaceSymbols') {
         counter.textContent = currentTotal ? `${currentTotal} symbols` : (currentQuery ? 'no symbols' : '');
     } else if (mode === 'grep') {
-        counter.textContent = currentTotal ? `${currentTotal} matches` : '';
+        counter.textContent = currentTotal ? `${currentTotal}${currentTruncated ? '+' : ''} matches` : '';
     } else if (!currentFiltered) {
         counter.textContent = `${currentTotal} files`;
     } else if (currentTotal >= results.length) {

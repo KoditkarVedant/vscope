@@ -20,4 +20,7 @@ export interface PickerSource<Item, LoadCtx = void> {
     query?(value: string, signal: AbortSignal): AsyncIterable<Item[]>;
 
     load?(ctx: LoadCtx, signal: AbortSignal): Promise<Item[]>;
+
+    /** Max items `query` will produce; reaching it means results were truncated. */
+    limit?(): number;
 }
