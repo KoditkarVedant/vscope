@@ -13,3 +13,5 @@ vscope-shot-video.gif
 **/*.map
 **/*.ts
 !media/**
+bench/**
+out/bench/**

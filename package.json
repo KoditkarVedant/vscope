@@ -229,6 +229,7 @@
     "compile": "node esbuild.js",
     "watch": "node esbuild.js --watch",
     "check-types": "tsc --noEmit",
+    "bench:highlighter": "esbuild bench/highlighter-init.ts --bundle --platform=node --format=cjs --outfile=out/bench/highlighter-init.js --log-level=error && node out/bench/highlighter-init.js --mode eager && node out/bench/highlighter-init.js --mode lazy",
     "build:tests": "node esbuild.tests.js",
     "test": "npm run build:tests && node --test out/tests/"
   },
