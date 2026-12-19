@@ -268,8 +268,8 @@ export class SearchEngine {
         this._post({ type: 'resultsReset', queryId: qid, mode: 'grep', query: value, filtered: !!value, total: 0 });
         if (!value) return;
 
+        let total = 0;
         try {
-            let total = 0;
             for await (const matches of this._registry.grep.query!(value, signal)) {
                 if (signal.aborted || qid !== this._queryId) return;
                 total += matches.length;
@@ -279,7 +279,8 @@ export class SearchEngine {
             logError('runGrep', err);
         } finally {
             if (!signal.aborted && qid === this._queryId) {
-                this._post({ type: 'resultsDone', queryId: qid });
+                const limit = this._registry.grep.limit?.();
+                this._post({ type: 'resultsDone', queryId: qid, truncated: limit !== undefined && total >= limit });
             }
         }
     }
