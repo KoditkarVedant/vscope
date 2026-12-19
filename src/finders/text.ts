@@ -3,17 +3,27 @@ import { getRgPath } from '../rgPath';
 import { streamLines } from './lineStreamer';
 import { readRgGrepConfig, buildRgGrepArgs } from './rgGrepArgs';
 import { parseRgLine } from './parseRgLine';
+import { limitMatches } from './limitMatches';
 
 /**
  * Stream ripgrep matches as delta chunks of GrepMatch[].
- * Small first chunk for low TTFB; larger chunks afterward.
+ * Small first chunk for low TTFB; larger chunks afterward. Stops (and kills ripgrep)
+ * once `vscope.liveGrep.maxResults` matches have been produced.
  */
 export async function* runGrep(
     query: string,
     workspaceRoot: string,
     signal?: AbortSignal
 ): AsyncGenerator<GrepMatch[]> {
-    const args = buildRgGrepArgs(readRgGrepConfig(), query);
+    const config = readRgGrepConfig();
+    yield* limitMatches(streamMatches(workspaceRoot, buildRgGrepArgs(config, query), signal), config.maxResults);
+}
+
+async function* streamMatches(
+    workspaceRoot: string,
+    args: string[],
+    signal?: AbortSignal
+): AsyncGenerator<GrepMatch[]> {
     for await (const lines of streamLines({
         cmd: getRgPath(),
         args,

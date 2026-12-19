@@ -78,7 +78,7 @@ export type ToWebviewMessage =
     | { type: 'resultsAppend';    queryId: number; mode: 'workspaceSymbols'; items: WorkspaceSymbolItem[]; total: number }
     | { type: 'resultsLoading';   queryId: number; query: string }
     | { type: 'resultsReplace';   queryId: number; mode: PanelMode; items: string[] | GrepMatch[]; total: number }
-    | { type: 'resultsDone';      queryId: number }
+    | { type: 'resultsDone';      queryId: number; truncated?: boolean }
     | { type: 'previewContent';   file: string; html: string; totalChunks: number; loadedChunks: number; line?: number }
     | { type: 'previewChunk';     file: string; html: string; chunkIndex: number }
     | { type: 'nav';              action: string };
