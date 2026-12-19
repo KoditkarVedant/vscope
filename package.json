@@ -230,7 +230,8 @@
     "watch": "node esbuild.js --watch",
     "check-types": "tsc --noEmit",
     "build:tests": "node esbuild.tests.js",
-    "test": "npm run build:tests && node --test out/tests/"
+    "test": "npm run build:tests && node --test out/tests/",
+    "bench": "node bench/find-files.js"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

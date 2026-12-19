@@ -64,8 +64,10 @@ export async function* streamLines(opts: LineStreamerOptions): AsyncGenerator<st
 
     proc.stderr?.resume(); // drain to prevent the buffer filling and stalling the process
 
-    proc.stdout.on('data', (d: Buffer) => {
-        buf += d.toString('utf-8');
+    // Decode via the stream so a multi-byte character split across two chunks stays whole.
+    proc.stdout.setEncoding('utf8');
+    proc.stdout.on('data', (d: string) => {
+        buf += d;
         const parts = buf.split('\n');
         buf = parts.pop() ?? '';
         for (const line of parts) {
