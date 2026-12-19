@@ -185,6 +185,18 @@ export const BUNDLED_LANGS: LanguageRegistration[][] = [
     lang_zig,
 ];
 
-export const BUNDLED_LANG_SET = new Set<string>(
-    BUNDLED_LANGS.flat().flatMap(l => [l.name, ...(l.aliases ?? [])])
-);
+// Each entry above is [...embeddedDependencies, primaryLanguage]. Index entries by the
+// primary's name and aliases so a grammar can be registered on first use instead of
+// all ~370 up front (registering them all costs ~2 s and blocks the extension host).
+const _byName = new Map<string, LanguageRegistration[]>();
+for (const reg of BUNDLED_LANGS) {
+    const primary = reg[reg.length - 1];
+    for (const name of [primary.name, ...(primary.aliases ?? [])]) {
+        if (!_byName.has(name)) _byName.set(name, reg);
+    }
+}
+
+/** The grammars (dependencies first) needed to highlight `lang`, or undefined if not bundled. */
+export function registrationFor(lang: string): LanguageRegistration[] | undefined {
+    return _byName.get(lang);
+}
