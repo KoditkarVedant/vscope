@@ -1,15 +1,16 @@
-import { streamFiles } from '../../finders/files';
 import { fuzzyFiles } from '../../finders/fuzzyFiles';
+import { getFileListCache } from '../../finders/fileListStore';
 import type { PickerSource } from '../Picker';
 
 export function createFilesPicker(workspaceRoot: string): PickerSource<string> {
+    const cache = getFileListCache(workspaceRoot);
     return {
         id: 'files',
-        browse: (signal) => streamFiles(workspaceRoot, signal),
+        browse: (signal) => cache.stream(signal),
         async *query(value, signal) {
-            const items = await fuzzyFiles(workspaceRoot, value, signal);
+            const input = await cache.buffer(signal);
             if (signal.aborted) return;
-            yield items;
+            yield input ? await fuzzyFiles(input, value, signal) : [];
         },
     };
 }
