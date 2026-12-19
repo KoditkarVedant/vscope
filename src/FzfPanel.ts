@@ -15,12 +15,15 @@ export class FzfPanel {
     private readonly _search: SearchEngine;
     private readonly _preview: PreviewProvider;
     private _disposables: vscode.Disposable[] = [];
+    private _ready = false;
+    private _pendingQuery: string | undefined;
 
     public static createOrShow(
         context: vscode.ExtensionContext,
         mode: PanelMode = 'files',
         referenceContext?: ReferenceContext,
         documentSymbolsContext?: DocumentSymbolsContext,
+        initialQuery?: string,
     ) {
         const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
         if (!workspaceRoot) {
@@ -42,6 +45,7 @@ export class FzfPanel {
             } else {
                 FzfPanel.currentPanel.setMode(mode);
             }
+            if (initialQuery) FzfPanel.currentPanel._setQuery(initialQuery);
             FzfPanel.currentPanel._panel.reveal(vscode.ViewColumn.One);
             return;
         }
@@ -62,6 +66,7 @@ export class FzfPanel {
 
         const instance = new FzfPanel(panel, context.extensionUri, workspaceRoot, mode);
         FzfPanel.currentPanel = instance;
+        if (initialQuery) instance._setQuery(initialQuery);
 
         if (mode === 'references' && referenceContext) {
             instance._enterReferencesMode(referenceContext);
@@ -102,6 +107,18 @@ export class FzfPanel {
         setContext(true);
         if (mode === 'files') {
             this._search.startBrowse();
+        }
+    }
+
+    /**
+     * Fill the search input with `value` and run it. Must follow setMode: switching mode
+     * clears the input. Before the webview has loaded, hold it until the ready message.
+     */
+    private _setQuery(value: string): void {
+        if (this._ready) {
+            this._panel.webview.postMessage({ type: 'setQuery', value });
+        } else {
+            this._pendingQuery = value;
         }
     }
 
@@ -179,7 +196,12 @@ export class FzfPanel {
                 break;
 
             case 'ready':
+                this._ready = true;
                 this._panel.webview.postMessage({ type: 'setMode', mode: this._search.mode });
+                if (this._pendingQuery !== undefined) {
+                    this._panel.webview.postMessage({ type: 'setQuery', value: this._pendingQuery });
+                    this._pendingQuery = undefined;
+                }
                 break;
 
             case 'toggleMode':

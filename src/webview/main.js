@@ -491,6 +491,15 @@ window.addEventListener('message', ({ data: msg }) => {
     if (msg.type === 'setMode') {
         if (mode !== msg.mode) applyMode(msg.mode);
 
+    } else if (msg.type === 'setQuery') {
+        // Prefilled query (e.g. grep word under cursor): run it now, and select it so
+        // typing replaces it while arrow keys / editing refine it.
+        searchInput.value = msg.value;
+        searchInput.focus();
+        searchInput.select();
+        clearTimeout(queryDebounce);
+        vscode.postMessage({ type: 'query', value: msg.value });
+
     } else if (msg.type === 'resultsReset') {
         // applyMode resets lastQueryId etc., so it must run BEFORE we apply the message's
         // state — otherwise the new queryId we set here gets clobbered, and every subsequent

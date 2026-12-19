@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { grepQueryFrom } from './grepQuery';
 
 // FzfPanel pulls in SearchEngine, PreviewProvider, and (transitively) shiki — none of which
 // are needed until the user actually invokes a command. Loading them on demand keeps
@@ -17,6 +18,22 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand('vscope.liveGrep', async () => {
             const FzfPanel = await getPanel();
             FzfPanel.createOrShow(context, 'grep');
+        }),
+        vscode.commands.registerCommand('vscope.grepWord', async () => {
+            // Selection (single line) wins, then the word under the cursor; with neither,
+            // this behaves like plain Live Grep.
+            const editor = vscode.window.activeTextEditor;
+            let query: string | undefined;
+            if (editor) {
+                const { document, selection } = editor;
+                const wordRange = document.getWordRangeAtPosition(selection.active);
+                query = grepQueryFrom(
+                    selection.isEmpty ? '' : document.getText(selection),
+                    wordRange ? document.getText(wordRange) : undefined
+                );
+            }
+            const FzfPanel = await getPanel();
+            FzfPanel.createOrShow(context, 'grep', undefined, undefined, query);
         }),
         vscode.commands.registerCommand('vscope.lspReferences', async () => {
             const editor = vscode.window.activeTextEditor;
