@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.2.0
+
+The speed release. Numbers are from the benchmarks in `bench/` (Windows, 100k-file synthetic tree unless noted).
+
+### New
+
+- **Grep Word Under Cursor** (`alt+; c`, command `VScope: Grep Word Under Cursor`) — opens live grep with the selection or the word at the cursor already searched; special characters are escaped so `foo.bar(` matches literally
+- **Resume Last Picker** (`alt+; ;`, command `VScope: Resume Last Picker`) — reopens the last picker with its mode and query; References and Document Symbols re-run with the context they were opened with
+- `vscope.liveGrep.maxResults` setting (default `20000`) — live grep stops there and the counter shows `N+`
+- `vscope.rg.path` setting — point VScope at a specific ripgrep binary
+- New icon — a simpler search-lens mark that stays legible at small sizes
+
+### Performance
+
+- **Find Files no longer walks the workspace on every keystroke** — the file list is walked once, kept in memory and piped into fzf: ~550 ms → ~25 ms per query (`main`: 588 → 55 ms), and reopening the picker is instant
+- **Background refresh** — file creates/deletes re-walk the list in the background while searches keep using the current one, so builds writing into the workspace no longer bring back the slow walk
+- **Syntax highlighter starts ~70× faster** — grammars are registered on first use instead of all ~370 at startup: ~1.8 s → ~25 ms, which also stops the panel stalling while it opens
+- **Live grep is bounded** — results are capped (a one-letter query over a 15k-file tree: 41 s / 623 MB of JSON → 141 ms) and very long lines are trimmed around the match; grep debounce 150 → 80 ms
+
+### Fixes
+
+- **Live grep did nothing on current VS Code builds** — VS Code now ships ripgrep under `@vscode/ripgrep-universal`, which VScope didn't look for; Find Files was silently falling back to the much slower `vscode.findFiles` for the same reason
+- Non-ASCII file names and grep lines could be garbled when a multi-byte character fell across an output chunk boundary
+- On Windows, Find Files queries containing `/` (e.g. `src/util`) returned nothing
+- A missing fzf showed a new warning on every keystroke, and a missing ripgrep failed silently — each now warns once, with buttons to open the setting or install instructions
+- Text typed into References / Diagnostics / Symbols before the results loaded was ignored once they arrived
+
+### Internal
+
+- CI on Linux, Windows and macOS (type-check, tests, packaging) for every pull request, with the `.vsix` attached
+- Benchmarks: `npm run bench` (Find Files) and `npm run bench:highlighter`
+- Unit tests 37 → 82
+
 ## 0.1.0
 
 ### New
