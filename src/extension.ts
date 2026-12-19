@@ -19,6 +19,10 @@ export function activate(context: vscode.ExtensionContext) {
             const FzfPanel = await getPanel();
             FzfPanel.createOrShow(context, 'grep');
         }),
+        vscode.commands.registerCommand('vscope.resume', async () => {
+            const FzfPanel = await getPanel();
+            FzfPanel.resume(context);
+        }),
         vscode.commands.registerCommand('vscope.grepWord', async () => {
             // Selection (single line) wins, then the word under the cursor; with neither,
             // this behaves like plain Live Grep.

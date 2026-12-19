@@ -9,6 +9,7 @@ Fuzzy file search and live grep for VS Code, powered by [fzf](https://github.com
 - **Fuzzy file search** — find files by name across your workspace with fzf ranking
 - **Live grep** — search file contents with ripgrep as you type
 - **Grep word under cursor** — live grep prefilled with the selection or the word at the cursor
+- **Resume** — reopen the last picker with its mode and query
 - **LSP pickers** — references, definitions, implementations, and type definitions for the symbol under the cursor, ranked by an in-process fzy scorer
 - **Diagnostics** — workspace-wide list of errors, warnings, info, and hints with a severity badge
 - **Open Editors** — fuzzy-jump across the editors you currently have open across all tab groups
@@ -30,6 +31,7 @@ Fuzzy file search and live grep for VS Code, powered by [fzf](https://github.com
 | Find files | `alt+; f` |
 | Live grep | `alt+; g` |
 | Grep word under cursor (or selection) | `alt+; c` |
+| Resume last picker (same mode and query) | `alt+; ;` |
 | Find LSP references (symbol under cursor) | `alt+; r` |
 | Find LSP definitions (symbol under cursor) | `alt+; d` |
 | Find LSP implementations (symbol under cursor) | `alt+; i` |

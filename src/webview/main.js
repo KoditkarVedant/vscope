@@ -343,6 +343,15 @@ const appendQueue = createRafCoalescer(/** @param {AppendMsg[]} batch */ (batch)
 
     if (!addedAny) return;
 
+    if (pickerUIRegistry[mode]?.filter && searchInput.value) {
+        // Snapshot rows arrived while the input already has text (typed before the LSP
+        // answered, or restored by Resume): filter the full snapshot, not the raw rows.
+        currentTotal = nextTotal;
+        lastSnapshotQuery = '';
+        filterSnapshot(searchInput.value);
+        return;
+    }
+
     if (nextTotal !== currentTotal || currentFiltered) {
         currentTotal = nextTotal;
         scheduleCounter();
@@ -481,7 +490,7 @@ window.addEventListener('keydown', (e) => {
         resetPanes();
         searchInput.focus();
     } else {
-        vscode.postMessage({ type: 'close' });
+        vscode.postMessage({ type: 'close', query: searchInput.value });
     }
 });
 
@@ -497,8 +506,14 @@ window.addEventListener('message', ({ data: msg }) => {
         searchInput.value = msg.value;
         searchInput.focus();
         searchInput.select();
-        clearTimeout(queryDebounce);
-        vscode.postMessage({ type: 'query', value: msg.value });
+        if (pickerUIRegistry[mode]?.filter) {
+            // Snapshot pickers filter in the webview. If rows are already here, filter now;
+            // otherwise the append drain applies the input once they arrive.
+            if (snapshotAll.length) { lastSnapshotQuery = ''; filterSnapshot(msg.value); }
+        } else {
+            clearTimeout(queryDebounce);
+            vscode.postMessage({ type: 'query', value: msg.value });
+        }
 
     } else if (msg.type === 'resultsReset') {
         // applyMode resets lastQueryId etc., so it must run BEFORE we apply the message's
@@ -737,12 +752,12 @@ function openSelected() {
         if (!m) return;
         // Open-editor items have no line; rest carry a 1-indexed line.
         if (m.line > 0) {
-            vscode.postMessage({ type: 'select', file: m.file, line: m.line, col: m.col });
+            vscode.postMessage({ type: 'select', file: m.file, line: m.line, col: m.col, query: searchInput.value });
         } else {
-            vscode.postMessage({ type: 'select', file: m.file });
+            vscode.postMessage({ type: 'select', file: m.file, query: searchInput.value });
         }
     } else {
-        if (results[selectedIdx]) vscode.postMessage({ type: 'select', file: results[selectedIdx] });
+        if (results[selectedIdx]) vscode.postMessage({ type: 'select', file: results[selectedIdx], query: searchInput.value });
     }
 }
 
