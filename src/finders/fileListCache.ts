@@ -21,6 +21,8 @@ export class FileListCache {
     private _ctrl: AbortController | null = null;
     private _gen = 0;
     private _waiters = new Set<() => void>();
+    private _refreshCtrl: AbortController | null = null;
+    private _refreshQueued = false;
 
     constructor(
         private readonly _source: ListSource,
@@ -31,6 +33,9 @@ export class FileListCache {
     invalidate(): void {
         this._ctrl?.abort();
         this._ctrl = null;
+        this._refreshCtrl?.abort();
+        this._refreshCtrl = null;
+        this._refreshQueued = false;
         this._gen++;
         this._list = [];
         this._buffer = null;
@@ -47,6 +52,27 @@ export class FileListCache {
         return this._done;
     }
 
+    /** True while a background refresh walk is running. */
+    get isRefreshing(): boolean {
+        return this._refreshCtrl !== null;
+    }
+
+    /**
+     * The workspace changed: re-walk in the background while still serving the
+     * current list, then swap the new one in (stale-while-revalidate). Requests made
+     * during a running refresh are folded into one follow-up walk, since the running
+     * walk may already have passed the changed paths. Before the first walk has
+     * finished there is nothing stale to serve, so the refresh runs after it.
+     */
+    refresh(): void {
+        if (this._refreshCtrl || this._loading) {
+            this._refreshQueued = true;
+            return;
+        }
+        if (!this._done) return; // never loaded: the first use walks fresh anyway
+        this._startRefresh();
+    }
+
     /**
      * Yield the list in chunks. If the walk is still running, keeps following it
      * until it finishes. Ends early if the cache is invalidated or `signal` aborts.
@@ -54,11 +80,14 @@ export class FileListCache {
     async *stream(signal: AbortSignal): AsyncGenerator<string[]> {
         this._ensureLoading();
         const gen = this._gen;
+        // Hold this stream's own reference: the first walk grows this same array, and a
+        // background refresh swaps in a new one, which must not shift a reader mid-way.
+        const list = this._list;
         let i = 0;
         while (!signal.aborted && gen === this._gen) {
-            if (i < this._list.length) {
+            if (i < list.length) {
                 const size = i === 0 ? FIRST_CHUNK : i < 10_000 ? 5_000 : 20_000;
-                const chunk = this._list.slice(i, i + size);
+                const chunk = list.slice(i, i + size);
                 i += chunk.length;
                 yield chunk;
                 // Let the event loop drain (keystrokes, other messages) between chunks.
@@ -118,6 +147,44 @@ export class FileListCache {
                     this._done = ok;
                     this._loading = false;
                     this._wake();
+                    // Changes seen during the first walk may have been missed by it.
+                    if (this._refreshQueued) {
+                        this._refreshQueued = false;
+                        if (ok) this._startRefresh();
+                    }
+                }
+            }
+        })();
+    }
+
+    private _startRefresh(): void {
+        const ctrl = new AbortController();
+        this._refreshCtrl = ctrl;
+        const gen = this._gen;
+
+        void (async () => {
+            const next: string[] = [];
+            let ok = false;
+            try {
+                for await (const chunk of this._source(ctrl.signal)) {
+                    if (ctrl.signal.aborted) return;
+                    for (let k = 0; k < chunk.length; k++) next.push(chunk[k]);
+                }
+                ok = !ctrl.signal.aborted;
+            } catch (err) {
+                if (gen === this._gen) this._onError(err); // keep serving the old list
+            } finally {
+                // Superseded by invalidate(): leave the newer state alone.
+                if (gen === this._gen && this._refreshCtrl === ctrl) {
+                    this._refreshCtrl = null;
+                    if (ok) {
+                        this._list = next;
+                        this._buffer = null;
+                    }
+                    if (this._refreshQueued) {
+                        this._refreshQueued = false;
+                        this._startRefresh();
+                    }
                 }
             }
         })();
