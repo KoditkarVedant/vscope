@@ -25,7 +25,8 @@ export function fuzzyFiles(
         fzf.stdin.end(input);
 
         let stdout = '';
-        fzf.stdout.on('data', (d: Buffer) => { stdout += d.toString('utf-8'); });
+        fzf.stdout.setEncoding('utf8');
+        fzf.stdout.on('data', (d: string) => { stdout += d; });
 
         fzf.on('close', () => {
             signal?.removeEventListener('abort', abort);
