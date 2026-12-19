@@ -1,6 +1,6 @@
 import * as fs from 'fs';
-import * as path from 'path';
 import * as vscode from 'vscode';
+import { rgCandidates } from './rgCandidates';
 
 // VS Code ships ripgrep internally — resolve to its absolute path so spawn works regardless
 // of the user's PATH (notably broken on macOS when VS Code is launched from Finder/Spotlight,
@@ -13,16 +13,9 @@ let _cached: string | null = null;
 export function getRgPath(): string {
     if (_cached) return _cached;
 
-    const appRoot = vscode.env.appRoot;
-    const exe     = process.platform === 'win32' ? 'rg.exe' : 'rg';
-    const candidates = [
-        // Newer VS Code builds unpack native binaries out of the asar.
-        path.join(appRoot, 'node_modules.asar.unpacked', '@vscode', 'ripgrep', 'bin', exe),
-        path.join(appRoot, 'node_modules',               '@vscode', 'ripgrep', 'bin', exe),
-        path.join(appRoot, 'node_modules',               'vscode-ripgrep',     'bin', exe),
-    ];
+    const exe = process.platform === 'win32' ? 'rg.exe' : 'rg';
 
-    for (const candidate of candidates) {
+    for (const candidate of rgCandidates(vscode.env.appRoot, process.platform, process.arch)) {
         try {
             fs.accessSync(candidate, fs.constants.X_OK);
             _cached = candidate;
