@@ -11,6 +11,10 @@ import { rgCandidates } from './rgCandidates';
 let _cached: string | null = null;
 
 export function getRgPath(): string {
+    // An explicit setting always wins and is re-read each time, so changing it needs no reload.
+    const configured = vscode.workspace.getConfiguration('vscope.rg').get<string>('path', '').trim();
+    if (configured) return configured;
+
     if (_cached) return _cached;
 
     const exe = process.platform === 'win32' ? 'rg.exe' : 'rg';

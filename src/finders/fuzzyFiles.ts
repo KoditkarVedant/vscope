@@ -1,6 +1,7 @@
 import * as cp from 'child_process';
 import * as vscode from 'vscode';
 import { logError } from '../logger';
+import { isMissingBinary, warnFzfMissing } from '../toolWarnings';
 
 /**
  * Filter `input` (a newline-terminated list of paths) with `fzf --filter`.
@@ -38,11 +39,7 @@ export function fuzzyFiles(
             signal?.removeEventListener('abort', abort);
             if (signal?.aborted) return;
             logError('fuzzyFiles.fzf', err);
-            if (err.code === 'ENOENT') {
-                vscode.window.showWarningMessage(
-                    `VScope: fzf binary not found ("${fzfBin}"). Install fzf or set vscope.fzf.path.`
-                );
-            }
+            if (isMissingBinary(err)) warnFzfMissing(fzfBin);
             resolve([]);
         });
     });
