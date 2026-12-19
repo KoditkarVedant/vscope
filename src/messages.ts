@@ -81,4 +81,5 @@ export type ToWebviewMessage =
     | { type: 'resultsDone';      queryId: number; truncated?: boolean }
     | { type: 'previewContent';   file: string; html: string; totalChunks: number; loadedChunks: number; line?: number }
     | { type: 'previewChunk';     file: string; html: string; chunkIndex: number }
-    | { type: 'nav';              action: string };
+    | { type: 'nav';              action: string }
+    | { type: 'setQuery';         value: string };

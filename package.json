@@ -46,6 +46,10 @@
         "title": "VScope: Live Grep"
       },
       {
+        "command": "vscope.grepWord",
+        "title": "VScope: Grep Word Under Cursor"
+      },
+      {
         "command": "vscope.lspReferences",
         "title": "VScope: Find LSP References"
       },
@@ -86,6 +90,10 @@
       {
         "command": "vscope.liveGrep",
         "key": "alt+; g"
+      },
+      {
+        "command": "vscope.grepWord",
+        "key": "alt+; c"
       },
       {
         "command": "vscope.lspReferences",
