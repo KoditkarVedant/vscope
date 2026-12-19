@@ -188,20 +188,13 @@
         },
         "vscope.findFiles.exclude": {
           "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": [
-            "**/node_modules/**",
-            "**/.git/**"
-          ],
+          "items": { "type": "string" },
+          "default": ["**/node_modules/**", "**/.git/**"],
           "markdownDescription": "Glob patterns to exclude from file search. Defaults to `node_modules` and `.git`. (e.g. `[\"**/*.log\", \"dist/**\"]`)."
         },
         "vscope.findFiles.additionalArgs": {
           "type": "array",
-          "items": {
-            "type": "string"
-          },
+          "items": { "type": "string" },
           "default": [],
           "markdownDescription": "Extra arguments passed to `ripgrep` for file search (e.g. `[\"--follow\", \"--type\", \"ts\"]`)."
         },
@@ -217,20 +210,13 @@
         },
         "vscope.liveGrep.exclude": {
           "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": [
-            "**/node_modules/**",
-            "**/.git/**"
-          ],
+          "items": { "type": "string" },
+          "default": ["**/node_modules/**", "**/.git/**"],
           "markdownDescription": "Glob patterns to exclude from live grep. Defaults to `node_modules` and `.git`."
         },
         "vscope.liveGrep.additionalArgs": {
           "type": "array",
-          "items": {
-            "type": "string"
-          },
+          "items": { "type": "string" },
           "default": [],
           "markdownDescription": "Extra arguments passed to `ripgrep` for live grep (e.g. `[\"--type\", \"ts\"]`)."
         }
