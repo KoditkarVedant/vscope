@@ -1,11 +1,13 @@
 import * as cp from 'child_process';
 import * as vscode from 'vscode';
-import { getRgPath } from '../rgPath';
 import { logError } from '../logger';
-import { readRgFilesConfig, buildRgFilesArgs } from './rgFilesArgs';
 
+/**
+ * Filter `input` (a newline-terminated list of paths) with `fzf --filter`.
+ * The list comes from FileListCache, so no directory walk happens per query.
+ */
 export function fuzzyFiles(
-    workspaceRoot: string,
+    input: Buffer,
     query: string,
     signal?: AbortSignal
 ): Promise<string[]> {
@@ -13,25 +15,14 @@ export function fuzzyFiles(
         if (signal?.aborted) { resolve([]); return; }
 
         const fzfBin = vscode.workspace.getConfiguration('vscope.fzf').get<string>('path', '') || 'fzf';
-
-        const rgArgs = buildRgFilesArgs(readRgFilesConfig());
-        const rg  = cp.spawn(getRgPath(), rgArgs, { cwd: workspaceRoot, stdio: ['ignore', 'pipe', 'pipe'] });
         const fzf = cp.spawn(fzfBin, ['--filter', query, '--scheme=path'], { stdio: ['pipe', 'pipe', 'pipe'] });
 
-        const cleanup = () => {
-            if (!rg.killed)  rg.kill();
-            if (!fzf.killed) fzf.kill();
-        };
-
-        const abort = () => { cleanup(); resolve([]); };
+        const abort = () => { if (!fzf.killed) fzf.kill(); resolve([]); };
         signal?.addEventListener('abort', abort, { once: true });
 
-        // Pipe rg output directly into fzf — no JS buffer for the full file list.
-        rg.stdout.pipe(fzf.stdin);
-        rg.on('error', (err) => {
-            logError('fuzzyFiles.rg', err);
-            try { fzf.stdin.end(); } catch {}
-        });
+        // fzf may exit (or be killed on abort) before reading everything: ignore EPIPE.
+        fzf.stdin.on('error', () => {});
+        fzf.stdin.end(input);
 
         let stdout = '';
         fzf.stdout.on('data', (d: Buffer) => { stdout += d.toString('utf-8'); });
